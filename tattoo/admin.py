@@ -4,7 +4,7 @@ from tattoo.models import Service
 from tattoo.models import Appointment
 from tattoo.models import Review
 from tattoo.models import Portfolio
-from tattoo.models import Profile
+from tattoo.models import Profile, PortfolioImage
 
 # Register your models here.
 @admin.register(Service)
@@ -31,3 +31,8 @@ class AppointmentAdmin(admin.ModelAdmin):
 class ProfileAdmin(admin.ModelAdmin):
     list_display = ['id', 'user', 'role']
     list_display_links = ('user', )
+
+@admin.register(PortfolioImage)
+class PortfolioImageAdmin(admin.ModelAdmin):
+    list_display = ['id', 'portfolio']
+    list_display_links = ('portfolio', )

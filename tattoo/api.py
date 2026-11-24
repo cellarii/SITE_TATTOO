@@ -3,14 +3,14 @@ from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from tattoo.models import Profile, Service, Appointment, Review, Portfolio
+from tattoo.models import Profile, Service, Appointment, Review, Portfolio, PortfolioImage
 from django.contrib.auth.models import User
 from django.contrib.auth import logout as django_logout
 from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 
-from tattoo.serializers import AppointmentReadSerializer, ServiceSerializer, PortfolioSerializer
-from tattoo.serializers import ReviewSerializer, AppointmentSerializer, ReviewReadSerializer, UserSerializer, PortfolioReadSerializer
+from tattoo.serializers import AppointmentReadSerializer, ServiceSerializer, PortfolioSerializer, ReviewSerializer, AppointmentSerializer
+from tattoo.serializers import ReviewReadSerializer, UserSerializer, PortfolioReadSerializer, PortfolioImageSerializer, PortfolioImageReadSerializer
 
 class ServiceViewSet(
     mixins.ListModelMixin,
@@ -36,6 +36,22 @@ class PortfolioViewSet(
             if self.action in ('list'):
                 return PortfolioReadSerializer
             return PortfolioSerializer
+
+class PortfolioImageViewSet(
+    mixins.ListModelMixin,
+        mixins.DestroyModelMixin,
+        mixins.CreateModelMixin,
+        mixins.RetrieveModelMixin,
+        mixins.UpdateModelMixin,
+        GenericViewSet
+):
+    queryset = PortfolioImage.objects.all()
+    def get_serializer_class(self):
+        if self.action in ('list'):
+        #if self.action in ('list', 'retrieve'):
+            return PortfolioImageReadSerializer
+        return PortfolioImageSerializer
+    
 
 class ReviewViewSet(
     mixins.ListModelMixin,
@@ -65,6 +81,14 @@ class AppointmentViewSet(
             return AppointmentReadSerializer
         return AppointmentSerializer
 
+    def get_queryset(self):
+        if self.request.user.is_superuser:
+            return Appointment.objects.all()
+             
+        qs = super().get_queryset()
+        qs = qs.filter(user=self.request.user)
+        return qs
+
 class UserViewSet(
     mixins.ListModelMixin,
     mixins.DestroyModelMixin,
@@ -75,8 +99,6 @@ class UserViewSet(
     ):
     queryset = User.objects.all()
     serializer_class = UserSerializer
-
-
 
 class ProfileViewSet(mixins.ListModelMixin, GenericViewSet):
     queryset = Profile.objects.all()

@@ -131,7 +131,7 @@ onBeforeMount(async () => {
                     Услуга: {{ item.service.name }}<br>
                     Мастер: {{ item.master.username }}<br>
                     <div style="text-align: center;">
-                        <img :src="item.image" alt="" width="300" height="200" @click="onPictureClick(item)"
+                        <img :src="item.image" alt="" style="max-height: 200px;" @click="onPictureClick(item)"
                             data-bs-target="#clickPicture" data-bs-toggle="modal" />
                     </div>
                 </div>

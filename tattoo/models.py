@@ -45,7 +45,15 @@ class Portfolio(models.Model):
 
     class Meta:
             verbose_name = "Портфолио"
-            verbose_name_plural = "Портфолио"   
+            verbose_name_plural = "Портфолио"
+
+class PortfolioImage(models.Model):
+      portfolio = models.ForeignKey("tattoo.Portfolio", on_delete=models.SET_NULL, null = True, blank = True, related_name="images")
+      image = models.ImageField("Картинка", null = True, upload_to="portfolio_image")
+
+      class Meta:
+            verbose_name = "Фото альбома"
+            verbose_name_plural = "Фото альбома"
 
 class Appointment(models.Model):
     class Status(models.TextChoices):
@@ -59,6 +67,7 @@ class Appointment(models.Model):
     master = models.ForeignKey("auth.User", on_delete=models.CASCADE, null = False, related_name="master_appointment", blank = True)
     client = models.ForeignKey("auth.User", on_delete=models.CASCADE, null = False, related_name="client_appointment", blank = True)
     comment = models.TextField("Комментарий", blank = True)
+    user = models.ForeignKey("auth.User", verbose_name="Пользователь", on_delete=models.CASCADE, null = True)
 
     class Meta:
                 verbose_name = "Запись"
@@ -68,17 +77,16 @@ class Appointment(models.Model):
          return f'{self.date} {self.time} {self.service}'
 
 class Review(models.Model):
-     class Rating(models.IntegerChoices):
+    class Rating(models.IntegerChoices):
            one = 1
            two = 2
            three = 3
            four = 4
            five = 5
 
-     appointment = models.ForeignKey("tattoo.Appointment", on_delete=models.CASCADE, null = False, blank = True)
-     rating = models.IntegerField("Оценка", choices = Rating, null = True)
-     comment = models.TextField("Комментарий", blank = True)
-
-     class Meta:
+    appointment = models.ForeignKey("tattoo.Appointment", on_delete=models.CASCADE, null = False, blank = True)
+    rating = models.IntegerField("Оценка", choices = Rating, null = True)
+    comment = models.TextField("Комментарий", blank = True)
+    class Meta:
                  verbose_name = "Отзыв"
                  verbose_name_plural = "Отзывы"  
