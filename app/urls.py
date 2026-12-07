@@ -24,11 +24,13 @@ from tattoo.api import ProfileViewSet, ServiceViewSet, ReviewViewSet, PortfolioV
 from django.conf import settings
 from django.conf.urls.static import static
 
+from debug_toolbar.toolbar import debug_toolbar_urls
+
 router = DefaultRouter()
 router.register('services', ServiceViewSet, 'services')
 router.register('reviews', ReviewViewSet, 'reviews')
 router.register('portfolios', PortfolioViewSet, 'portfolios')
-router.register('portfolio-images', PortfolioImageViewSet, 'portfolio-images')
+router.register('album', PortfolioImageViewSet, 'album')
 router.register('appointments', AppointmentViewSet, 'appointments')
 router.register('profile', ProfileViewSet, 'profile')
 router.register('users', UserViewSet, 'users')
@@ -37,4 +39,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls))
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) \
-  + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+  + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT) \
+  + debug_toolbar_urls()

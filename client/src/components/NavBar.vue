@@ -46,6 +46,9 @@ async function onLogoutButton() {
                     <li class="nav-item">
                         <router-link to="/portfolio" class="nav-link">Portfolio</router-link>
                     </li>
+                    <li class="nav-item">
+                        <router-link to="/album" class="nav-link">Альбом</router-link>
+                    </li>
                 </ul>
 
                 <ul class="navbar-nav">

@@ -36,13 +36,21 @@ async function onReviewEdit(review) {
     reviewToEdit.value = { ...review };
 }
 
-async function onReviewUpdate(params) {
-    const { appointment, ...review } = reviewToEdit.value;
+// async function onReviewUpdate(params) {
+//     const { appointment, ...review } = reviewToEdit.value;
+//     await axios.put(`/api/reviews/${reviewToEdit.value.id}/`, {
+//         ...review,
+//         appointment: appointment.id
+//     });
+//     fetchReviews()
+// }
+
+async function onReviewUpdate() {
     await axios.put(`/api/reviews/${reviewToEdit.value.id}/`, {
-        ...review,
-        appointment: appointment.id
+        ...reviewToEdit.value
     });
-    fetchReviews()
+
+    fetchReviews();
 }
 
 onBeforeMount(async () => {
@@ -88,8 +96,8 @@ onBeforeMount(async () => {
         <div>
             <div v-for="item in services" class="item row align-items-center">
                 <div class="col">
-                    {{ item.appointment.client.username }}<br>
-                    {{ item.appointment.date }}, {{ item.appointment.service.name }}<br>
+                    {{ item.appointment_instance.client_instance.username }}<br>
+                    {{ item.appointment_instance.date }}, {{ item.appointment_instance.service.name }}<br>
                     Оценка: {{ item.rating }}<br>
                     {{ item.comment }}<br>
                 </div>
@@ -134,8 +142,8 @@ onBeforeMount(async () => {
                         <div class="col">
                             <div class="form-floating">
                                 <select class="form-select" v-model="reviewToEdit.appointment">
-                                    <option :value="a" v-for="a in appointments">{{ a.date }} {{ a.time }} {{
-                                        a.service.name
+                                    <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{
+                                        a.service_instance.name
                                         }}</option>
                                 </select>
                                 <label for="floatingInput">Запись</label>

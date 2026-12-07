@@ -28,7 +28,7 @@ def on_user_create(sender, instance, created, *args, **kwargs):
 class Service(models.Model):
     name = models.TextField("Название")
     price = models.IntegerField("Стоимость")
-    duration = models.PositiveBigIntegerField("Длительность (мин)")
+    duration = models.PositiveBigIntegerField("Длительность (мин)", null=False)
     image = models.ImageField("Картинка", null = True, upload_to="service")
 
     class Meta:
@@ -39,16 +39,20 @@ class Service(models.Model):
          return self.name
 
 class Portfolio(models.Model):
-    image = models.ImageField("Картинка", null = True, upload_to="portfolio")
-    service = models.ForeignKey("tattoo.Service", on_delete=models.SET_NULL, null = True, blank = True)
-    master = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null = True, blank = True)
+    service = models.ForeignKey("tattoo.Service", on_delete=models.SET_NULL, null=True)
+    master = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True)
 
     class Meta:
+            constraints=[models.UniqueConstraint(fields=['service', 'master'], name='unique_portfolio')]
             verbose_name = "Портфолио"
             verbose_name_plural = "Портфолио"
 
+    def __str__(self):
+          return f'{self.master.username} {self.service.name}'
+    
+
 class PortfolioImage(models.Model):
-      portfolio = models.ForeignKey("tattoo.Portfolio", on_delete=models.SET_NULL, null = True, blank = True, related_name="images")
+      portfolio = models.ForeignKey("tattoo.Portfolio", on_delete=models.CASCADE, null = True, blank = True, related_name="images")
       image = models.ImageField("Картинка", null = True, upload_to="portfolio_image")
 
       class Meta:
@@ -63,9 +67,9 @@ class Appointment(models.Model):
     
     date = models.DateField("Дата")
     time = models.TimeField("Время")
-    service = models.ForeignKey("tattoo.Service", on_delete=models.CASCADE, null = False, blank = True)
-    master = models.ForeignKey("auth.User", on_delete=models.CASCADE, null = False, related_name="master_appointment", blank = True)
-    client = models.ForeignKey("auth.User", on_delete=models.CASCADE, null = False, related_name="client_appointment", blank = True)
+    service = models.ForeignKey("tattoo.Service", on_delete=models.CASCADE)
+    master = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="master_appointment")
+    client = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="client_appointment")
     comment = models.TextField("Комментарий", blank = True)
     user = models.ForeignKey("auth.User", verbose_name="Пользователь", on_delete=models.CASCADE, null = True)
 
@@ -84,9 +88,9 @@ class Review(models.Model):
            four = 4
            five = 5
 
-    appointment = models.ForeignKey("tattoo.Appointment", on_delete=models.CASCADE, null = False, blank = True)
-    rating = models.IntegerField("Оценка", choices = Rating, null = True)
-    comment = models.TextField("Комментарий", blank = True)
+    appointment = models.ForeignKey("tattoo.Appointment", on_delete=models.CASCADE)
+    rating = models.IntegerField("Оценка", choices = Rating, null=True)
+    comment = models.TextField("Комментарий", null=True)
     class Meta:
                  verbose_name = "Отзыв"
                  verbose_name_plural = "Отзывы"  

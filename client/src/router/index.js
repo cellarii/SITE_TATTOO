@@ -4,6 +4,7 @@ import MainPage from '@/pages/MainPage.vue'
 import PortfolioPage from '@/pages/PortfolioPage.vue'
 import ReviewPage from '@/pages/ReviewPage.vue'
 import ServicePage from '@/pages/ServicePage.vue'
+import AlbumPage from '@/pages/AlbumPage.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
@@ -34,6 +35,10 @@ const router = createRouter({
     {
       path: "/portfolio",
       component: PortfolioPage
+    },
+    {
+      path: "/album",
+      component: AlbumPage
     }
   ],
 })

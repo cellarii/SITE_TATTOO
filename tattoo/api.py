@@ -9,8 +9,9 @@ from django.contrib.auth import logout as django_logout
 from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 
-from tattoo.serializers import AppointmentReadSerializer, ServiceSerializer, PortfolioSerializer, ReviewSerializer, AppointmentSerializer
-from tattoo.serializers import ReviewReadSerializer, UserSerializer, PortfolioReadSerializer, PortfolioImageSerializer, PortfolioImageReadSerializer
+from tattoo.serializers import ServiceSerializer, PortfolioSerializer, ReviewSerializer, AppointmentSerializer
+from tattoo.serializers import UserSerializer, PortfolioImageSerializer
+from tattoo.serializers import ProfileSerializer
 
 class ServiceViewSet(
     mixins.ListModelMixin,
@@ -32,10 +33,7 @@ class PortfolioViewSet(
     GenericViewSet
     ):
     queryset = Portfolio.objects.all()
-    def get_serializer_class(self):
-            if self.action in ('list'):
-                return PortfolioReadSerializer
-            return PortfolioSerializer
+    serializer_class=PortfolioSerializer
 
 class PortfolioImageViewSet(
     mixins.ListModelMixin,
@@ -46,26 +44,7 @@ class PortfolioImageViewSet(
         GenericViewSet
 ):
     queryset = PortfolioImage.objects.all()
-    def get_serializer_class(self):
-        if self.action in ('list'):
-        #if self.action in ('list', 'retrieve'):
-            return PortfolioImageReadSerializer
-        return PortfolioImageSerializer
-    
-
-class ReviewViewSet(
-    mixins.ListModelMixin,
-    mixins.DestroyModelMixin,
-    mixins.CreateModelMixin,
-    mixins.RetrieveModelMixin,
-    mixins.UpdateModelMixin,
-    GenericViewSet
-    ):
-    queryset = Review.objects.all()
-    def get_serializer_class(self):
-        if self.action in ('list'):
-            return ReviewReadSerializer
-        return ReviewSerializer
+    serializer_class=PortfolioImageSerializer
 
 class AppointmentViewSet(
     mixins.ListModelMixin,
@@ -76,18 +55,30 @@ class AppointmentViewSet(
     GenericViewSet
     ):
     queryset = Appointment.objects.all()
-    def get_serializer_class(self):
-        if self.action in ('list'):
-            return AppointmentReadSerializer
-        return AppointmentSerializer
+    serializer_class=AppointmentSerializer
 
     def get_queryset(self):
+        qs = super().get_queryset().select_related('service', 'master', 'client', 'user')
         if self.request.user.is_superuser:
-            return Appointment.objects.all()
-             
-        qs = super().get_queryset()
+            return qs
+            
         qs = qs.filter(user=self.request.user)
         return qs
+
+class ReviewViewSet(
+    mixins.ListModelMixin,
+    mixins.DestroyModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    GenericViewSet
+    ):
+    queryset = Review.objects.all().select_related('appointment',
+                                                   'appointment__service',
+                                                   'appointment__client',
+                                                   'appointment__master',
+                                                   'appointment__user')
+    serializer_class=ReviewSerializer
 
 class UserViewSet(
     mixins.ListModelMixin,
@@ -102,6 +93,7 @@ class UserViewSet(
 
 class ProfileViewSet(mixins.ListModelMixin, GenericViewSet):
     queryset = Profile.objects.all()
+    serializer_class = ProfileSerializer
 
     @action(detail=False, url_path='masters', methods=['GET'])
     def get_masters(self, *args, **kwargs):

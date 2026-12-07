@@ -9,15 +9,26 @@ const masters = ref({})
 const portfolioToAdd = ref({})
 const portfolioToEdit = ref({})
 
-const portfolioPictureRef = ref();
-const portfolioAddImageUrl = ref();
-const portfolioEditPictureRef = ref();
-const portfolioEditImageUrl = ref();
+const albumAddPictureRef = ref()
+const albumAddImageUrl = ref()
 
-const pictureToView = ref({})
+const portfolioForAlbumAdd = ref(null)
 
-async function onPictureClick(picture) {
-    pictureToView.value = picture
+async function onAlbumModelOpen(portfolio) {
+    portfolioForAlbumAdd.value = portfolio
+    if (albumAddImageUrl.value) URL.revokeObjectURL(albumAddImageUrl.value)
+    albumAddImageUrl.value = null
+    if (albumAddPictureRef.value) albumAddPictureRef.value.value = ''
+}
+
+async function onAlbumAdd() {
+    if (!albumAddPictureRef.value.files[0] || !portfolioForAlbumAdd.value) return
+
+    const formData = new FormData()
+    formData.append('image', albumAddPictureRef.value.files[0])
+    formData.append('portfolio', portfolioForAlbumAdd.value.id)
+
+    await axios.post('/api/album/', formData)
 }
 
 async function fetchPortfolios() {
@@ -36,24 +47,9 @@ async function fetchMasters() {
     masters.value = r.data
 }
 
-async function portfolioAddPictureChange() {
-    if (portfolioAddImageUrl.value) URL.revokeObjectURL(portfolioAddImageUrl.value);
-    portfolioAddImageUrl.value = URL.createObjectURL(portfolioPictureRef.value.files[0]);
-}
-
-function portfolioEditPictureChange() {
-    if (portfolioEditImageUrl.value) URL.revokeObjectURL(portfolioEditImageUrl.value);
-    portfolioEditImageUrl.value = URL.createObjectURL(portfolioEditPictureRef.value.files[0]);
-}
-
 async function onPortfolioAdd() {
-    const formData = new FormData();
-    formData.append('image', portfolioPictureRef.value.files[0]);
-    formData.set('service', portfolioToAdd.value.service)
-    formData.set('master', portfolioToAdd.value.master)
-
-    await axios.post('/api/portfolios/', formData);
-    await fetchPortfolios()
+    await axios.post('/api/portfolios/', portfolioToAdd.value);
+    fetchPortfolios()
 }
 
 async function onPortfolioDelete(portfolio) {
@@ -62,26 +58,23 @@ async function onPortfolioDelete(portfolio) {
 }
 
 async function onPortfolioEdit(portfolio) {
-    portfolioToEdit.value = { ...portfolio, service: portfolio.service.id, master: portfolio.master.id };
-    if (portfolioEditImageUrl.value) URL.revokeObjectURL(portfolioEditImageUrl.value);
-    portfolioEditImageUrl.value = portfolio.image;
-    if (portfolioEditPictureRef.value) {
-        portfolioEditPictureRef.value.value = '';
+    portfolioToEdit.value = {
+        ...portfolio
     }
 }
 
 async function onPortfolioUpdate(params) {
-    const formData = new FormData();
+    const { service, master } = portfolioToEdit.value;
+    await axios.put(`/api/portfolios/${portfolioToEdit.value.id}/`, {
+        service: service,
+        master: master
+    })
+    fetchPortfolios()
+}
 
-    formData.set('service', portfolioToEdit.value.service);
-    formData.set('master', portfolioToEdit.value.master);
-
-    if (portfolioEditPictureRef.value.files[0]) {
-        formData.set('image', portfolioEditPictureRef.value.files[0]);
-    }
-
-    await axios.patch(`/api/portfolios/${portfolioToEdit.value.id}/`, formData);
-    await fetchPortfolios();
+async function albumAddPictureChange(params) {
+    if (albumAddImageUrl.value) URL.revokeObjectURL(albumAddImageUrl.value);
+    albumAddImageUrl.value = URL.createObjectURL(albumAddPictureRef.value.files[0]);
 }
 
 onBeforeMount(async () => {
@@ -113,13 +106,6 @@ onBeforeMount(async () => {
                     </div>
                 </div>
                 <div class="col-auto">
-                    <input type="file" class="form-control" ref="portfolioPictureRef"
-                        @change="portfolioAddPictureChange">
-                </div>
-                <div class="col-auto">
-                    <img :src="portfolioAddImageUrl" style="max-height: 60px;" alt="">
-                </div>
-                <div class="col-auto">
                     <button class="btn btn-primary">Добавить</button>
                 </div>
             </div>
@@ -128,12 +114,14 @@ onBeforeMount(async () => {
         <div>
             <div v-for="item in portfolios" class="item row align-items-center">
                 <div class="col">
-                    Услуга: {{ item.service.name }}<br>
-                    Мастер: {{ item.master.username }}<br>
-                    <div style="text-align: center;">
-                        <img :src="item.image" alt="" style="max-height: 200px;" @click="onPictureClick(item)"
-                            data-bs-target="#clickPicture" data-bs-toggle="modal" />
-                    </div>
+                    Услуга: {{ item.service_instance.name }}<br>
+                    Мастер: {{ item.master_instance.username }}<br>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addAlbum"
+                        @click="onAlbumModelOpen(item)">
+                        <i class="bi bi-plus-circle"></i>
+                    </button>
                 </div>
                 <div class="col-auto">
                     <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editPortfolio"
@@ -175,13 +163,6 @@ onBeforeMount(async () => {
                                 <label for="floatingInput">Мастер</label>
                             </div>
                         </div>
-                        <div class="col-auto">
-                            <input type="file" class="form-control" ref="portfolioEditPictureRef"
-                                @change="portfolioEditPictureChange">
-                        </div>
-                        <div class="col-auto">
-                            <img :src="portfolioEditImageUrl" style="max-height: 60px;" alt="">
-                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -193,18 +174,31 @@ onBeforeMount(async () => {
         </div>
     </div>
 
-    <div class="modal fade" id="clickPicture" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" style="max-width: fit-content; width: auto;">
+    <!--МОДАЛКА ДЛЯ ДОБАВЛЕНИЯ КАРТИНКИ В АЛЬБОМ-->
+    <div class="modal fade" id="addAlbum" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: fit-content; width: auto;">
             <div class="modal-content" style="width: auto;">
                 <div class="modal-body">
-                    <img :src="pictureToView.image" alt="" style="display: block; max-width: 500px; max-height: 500px;">
+                    <div class="col-auto">
+                        <input type="file" class="form-control" ref="albumAddPictureRef"
+                            @change="albumAddPictureChange">
+                    </div>
+                    <div class="col-auto">
+                        <img :src="albumAddImageUrl" style="max-height: 60px;" alt="">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal" @click="onAlbumAdd">
+                            Сохранить
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </template>
 
-<style lange="scsss" scoped>
+<style lange="scss" scoped>
 .item {
     padding: 0.5rem;
     margin: 0.5rem 0;

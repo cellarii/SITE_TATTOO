@@ -47,9 +47,9 @@ async function onAppointmentDelete(item) {
 async function onAppointmentEdit(appointment) {
     appointmentToEdit.value = {
         ...appointment,
-        service: appointment.service.id,
-        master: appointment.master.id,
-        client: appointment.client.id,
+        service: appointment.service,
+        master: appointment.master,
+        client: appointment.client,
     };
 }
 
@@ -128,9 +128,9 @@ onBeforeMount(async () => {
             <div v-for="item in appointments" class="item row align-items-center">
                 <div class="col">
                     Дата: {{ item.date }} {{ item.time }}<br>
-                    Мастер: {{ item.master.username }}<br>
-                    Услуга: {{ item.service.name }}<br>
-                    Клиент: {{ item.client.username }}<br>
+                    Мастер: {{ item.master_instance.username }}<br>
+                    Услуга: {{ item.service_instance.name }}<br>
+                    Клиент: {{ item.client_instance.username }}<br>
                     <div v-if="item.comment">{{ item.comment }}</div>
                 </div>
                 <div class="col-auto">
