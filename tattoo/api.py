@@ -13,6 +13,8 @@ from tattoo.serializers import ServiceSerializer, PortfolioSerializer, ReviewSer
 from tattoo.serializers import UserSerializer, PortfolioImageSerializer
 from tattoo.serializers import ProfileSerializer
 
+from rest_framework import pagination
+
 class ServiceViewSet(
     mixins.ListModelMixin,
     mixins.DestroyModelMixin,

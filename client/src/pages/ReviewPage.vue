@@ -3,18 +3,20 @@ import { computed, onBeforeMount, ref } from 'vue';
 import axios from "axios";
 import Cookies from 'js-cookie';
 
-const services = ref([])
 const appointments = ref([])
 const reviewToAdd = ref({})
 const reviewToEdit = ref({})
+const reviews = ref([])
 
 const rating = [1, 2, 3, 4, 5]
+
+const page = ref(0)
 
 
 async function fetchReviews() {
     const r = await axios.get('/api/reviews/');
     console.log(r.data);
-    services.value = r.data;
+    reviews.value = r.data.results;
 }
 
 async function fetchAppointments() {
@@ -58,6 +60,17 @@ onBeforeMount(async () => {
     await fetchAppointments();
 })
 
+// const reviewsFiltered = computed(() => {
+//     return .value.slice(
+//         page.value * pageItemsCount.value,
+//         (page.value + 1) * pageItemsCount.value
+//     );
+// })
+
+// const pagesCount = computed(() => {
+//     return Math.trunc(appointments.value.length / pageItemsCount.value)
+// })
+
 </script>
 
 <template>
@@ -81,7 +94,7 @@ onBeforeMount(async () => {
                 <div class="col">
                     <div class="form-floating">
                         <select class="form-select" v-model="reviewToAdd.appointment" required>
-                            <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{ a.service.name
+                            <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{ a.service_instance.name
                             }}</option>
                         </select>
                         <label for="floatingInput">Запись</label>
@@ -94,7 +107,7 @@ onBeforeMount(async () => {
         </form>
 
         <div>
-            <div v-for="item in services" class="item row align-items-center">
+            <div v-for="item in reviews" class="item row align-items-center">
                 <div class="col">
                     {{ item.appointment_instance.client_instance.username }}<br>
                     {{ item.appointment_instance.date }}, {{ item.appointment_instance.service.name }}<br>
@@ -142,9 +155,7 @@ onBeforeMount(async () => {
                         <div class="col">
                             <div class="form-floating">
                                 <select class="form-select" v-model="reviewToEdit.appointment">
-                                    <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{
-                                        a.service_instance.name
-                                        }}</option>
+                                    <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{ a.service_instance.name }}</option>
                                 </select>
                                 <label for="floatingInput">Запись</label>
                             </div>
