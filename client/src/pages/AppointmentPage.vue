@@ -10,8 +10,8 @@ const clients = ref([])
 const appointmentToAdd = ref({})
 const appointmentToEdit = ref({})
 
-const page = ref(1)
-const pageItemsCount = ref(5)
+// const page = ref(1)
+// const pageItemsCount = ref(5)
 
 async function fetchAppointments() {
     const r = await axios.get('/api/appointments/');
@@ -66,16 +66,16 @@ async function onAppointmentUpdate(params) {
     fetchAppointments()
 }
 
-const appointmentsFiltered = computed(() => {
-    return appointments.value.slice(
-        page.value * pageItemsCount.value,
-        (page.value + 1) * pageItemsCount.value
-    );
-})
+// const appointmentsFiltered = computed(() => {
+//     return appointments.value.slice(
+//         page.value * pageItemsCount.value,
+//         (page.value + 1) * pageItemsCount.value
+//     );
+// })
 
-const pagesCount = computed(() => {
-    return Math.trunc(appointments.value.length / pageItemsCount.value)
-})
+// const pagesCount = computed(() => {
+//     return Math.trunc(appointments.value.length / pageItemsCount.value)
+// })
 
 onBeforeMount(async () => {
     await fetchAppointments()
@@ -86,7 +86,7 @@ onBeforeMount(async () => {
 
 </script>
 <template>
-    <div class="container">
+    <!--<div class="container">
         <table class="table">
             <thead>
                 <tr>
@@ -123,13 +123,13 @@ onBeforeMount(async () => {
                 <li @click="page = page + 2" class="page-item" v-if="page + 2 < pagesCount"><a class="page-link">{{ page + 2 }}</a></li>
                 <li @click="page = page + 3" class="page-item" v-if="page + 3 < pagesCount"><a class="page-link">{{ page + 3 }}</a></li>
 
-                <!--<li v-for="i in pagesCount" class="page-item"><a class="page-link">{{ i }}</a></li>-->
+                <li v-for="i in pagesCount" class="page-item"><a class="page-link">{{ i }}</a></li>
                 <li class="page-item" @click="page+=1">
                     <a class="page-link" href="#">Next</a>
                 </li>
             </ul>
         </nav>
-    </div>
+    </div>-->
 
     <div class="p-2">
         <form @submit.prevent.stop="onAppoinmentAdd">

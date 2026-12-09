@@ -10,13 +10,10 @@ const reviews = ref([])
 
 const rating = [1, 2, 3, 4, 5]
 
-const page = ref(0)
-
-
 async function fetchReviews() {
     const r = await axios.get('/api/reviews/');
     console.log(r.data);
-    reviews.value = r.data.results;
+    reviews.value = r.data;
 }
 
 async function fetchAppointments() {
