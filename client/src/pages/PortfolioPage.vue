@@ -14,6 +14,8 @@ const albumAddImageUrl = ref()
 
 const portfolioForAlbumAdd = ref(null)
 
+const statistics=ref({})
+
 async function onAlbumModelOpen(portfolio) {
     portfolioForAlbumAdd.value = portfolio
     if (albumAddImageUrl.value) URL.revokeObjectURL(albumAddImageUrl.value)
@@ -77,10 +79,16 @@ async function albumAddPictureChange(params) {
     albumAddImageUrl.value = URL.createObjectURL(albumAddPictureRef.value.files[0]);
 }
 
+async function fetchStatistics() {
+    const r = await axios.get('/api/appointments/stats')
+    statistics.value=r.data
+}
+
 onBeforeMount(async () => {
     await fetchPortfolios();
     await fetchServices();
     await fetchMasters();
+    fetchStatistics();
 })
 
 </script>
@@ -110,6 +118,12 @@ onBeforeMount(async () => {
                 </div>
             </div>
         </form>
+
+        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
+            Количество портфолио: {{ statistics.count }}, Среднее количество портфолио: {{ statistics.avg }}, Минимальный id в
+            БД:
+            {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+        </div>
 
         <div>
             <div v-for="item in portfolios" class="item row align-items-center">

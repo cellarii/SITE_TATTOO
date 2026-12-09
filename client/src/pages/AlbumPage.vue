@@ -4,6 +4,7 @@ import axios from "axios";
 
 const album = ref([])
 const portfolios = ref([])
+const statistics=ref({})
 
 async function fetchAlbum() {
     const r = await axios.get('/api/album/')
@@ -20,6 +21,7 @@ async function fetchPortfolios() {
 onBeforeMount(async () => {
     await fetchAlbum()
     await fetchPortfolios()
+    fetchStatistics()
 })
 
 const albumByPortfolio = computed(() => {
@@ -56,10 +58,19 @@ async function onAlbumDelete(album) {
     fetchAlbum()
 }
 
+async function fetchStatistics() {
+    const r = await axios.get('/api/appointments/stats')
+    statistics.value=r.data
+}
 </script>
 
 <template>
     альбомчик
+    <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
+            Количество работ в галерее: {{ statistics.count }}, Среднее количество работ в галерее: {{ statistics.avg }}, Минимальный id в
+            БД:
+            {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+        </div>
     <div>
         <div v-for="p in portfoliosWithImages">
             {{ p.master_instance.username }} {{ p.service_instance.name }}

@@ -6,6 +6,7 @@ const appointments = ref([])
 const services = ref([])
 const masters = ref([])
 const clients = ref([])
+const statistics = ref({})
 
 const appointmentToAdd = ref({})
 const appointmentToEdit = ref({})
@@ -34,6 +35,11 @@ async function fetchClients() {
     const r = await axios.get('/api/profile/clients/')
     console.log(r.data)
     clients.value = r.data
+}
+
+async function fetchStatistics() {
+    const r = await axios.get('/api/appointments/stats')
+    statistics.value=r.data
 }
 
 async function onAppoinmentAdd() {
@@ -82,6 +88,7 @@ onBeforeMount(async () => {
     await fetchServices()
     await fetchMasters()
     await fetchClients()
+    await fetchStatistics()
 })
 
 </script>
@@ -181,6 +188,10 @@ onBeforeMount(async () => {
                 </div>
             </div>
         </form>
+
+        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
+            Количество записей: {{ statistics.count }}, Среднее количество записей: {{ statistics.avg }}, Минимальный id в БД: {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+        </div>
 
         <div>
             <div v-for="item in appointments" class="item row align-items-center">

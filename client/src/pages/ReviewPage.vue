@@ -7,6 +7,7 @@ const appointments = ref([])
 const reviewToAdd = ref({})
 const reviewToEdit = ref({})
 const reviews = ref([])
+const statistics=ref({})
 
 const rating = [1, 2, 3, 4, 5]
 
@@ -19,6 +20,11 @@ async function fetchReviews() {
 async function fetchAppointments() {
     const r = await axios.get('/api/appointments/')
     appointments.value = r.data
+}
+
+async function fetchStatistics() {
+    const r = await axios.get('/api/appointments/stats')
+    statistics.value=r.data
 }
 
 async function onReviewAdd() {
@@ -55,6 +61,7 @@ async function onReviewUpdate() {
 onBeforeMount(async () => {
     await fetchReviews();
     await fetchAppointments();
+    await fetchStatistics()
 })
 
 // const reviewsFiltered = computed(() => {
@@ -102,6 +109,10 @@ onBeforeMount(async () => {
                 </div>
             </div>
         </form>
+
+        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
+            Количество отзывов: {{ statistics.count }}, Среднее количество отзывов: {{ statistics.avg }}, Минимальный id в БД: {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+        </div>
 
         <div>
             <div v-for="item in reviews" class="item row align-items-center">

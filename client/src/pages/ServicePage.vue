@@ -17,6 +17,8 @@ const serviceEditImageUrl = ref()
 
 const pictureToView = ref({})
 
+const statistics=ref({})
+
 async function onPictureClick(picture) {
   pictureToView.value = picture
 }
@@ -76,8 +78,14 @@ async function onServiceUpdate(params) {
   fetchServices()
 }
 
+async function fetchStatistics() {
+  const r = await axios.get('/api/appointments/stats')
+  statistics.value = r.data
+}
+
 onBeforeMount(async () => {
   await fetchServices()
+  await fetchStatistics()
 })
 
 </script>
@@ -115,6 +123,11 @@ onBeforeMount(async () => {
         </div>
       </div>
     </form>
+
+    <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
+      Количество услуг: {{ statistics.count }}, Среднее количество услуг: {{ statistics.avg }}, Минимальный id в БД:
+      {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+    </div>
 
     <div>
       <div v-for="item in services" class="item row align-items-center">
