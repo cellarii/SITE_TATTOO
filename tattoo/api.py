@@ -112,13 +112,23 @@ class AppointmentViewSet(
     serializer_class=AppointmentSerializer
 
     def get_queryset(self):
-        qs = super().get_queryset().select_related('service', 'master', 'client', 'user')
-        if self.request.user.is_superuser:
-            return qs
-            
-        qs = qs.filter(user=self.request.user)
-        return qs
+        qs = super().get_queryset().select_related('service', 'master', 'client')
 
+        user=self.request.user
+
+        if user.is_superuser:
+            return qs
+
+        role=user.profile.role
+
+        if role==Profile.Role.client:
+            return qs.filter(client=user)
+
+        if role==Profile.Role.master:
+            return qs.filter(master=user)
+
+        return qs.none()
+        
     class StatsSerializer(serializers.Serializer):
             count=serializers.IntegerField()
             avg=serializers.FloatField()
@@ -147,8 +157,7 @@ class ReviewViewSet(
     queryset = Review.objects.all().select_related('appointment',
                                                    'appointment__service',
                                                    'appointment__client',
-                                                   'appointment__master',
-                                                   'appointment__user')
+                                                   'appointment__master')
     serializer_class=ReviewSerializer
 
     class StatsSerializer(serializers.Serializer):

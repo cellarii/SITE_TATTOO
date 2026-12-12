@@ -71,7 +71,6 @@ class Appointment(models.Model):
     master = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="master_appointment")
     client = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="client_appointment")
     comment = models.TextField("Комментарий", blank = True)
-    user = models.ForeignKey("auth.User", verbose_name="Пользователь", on_delete=models.CASCADE, null = True)
 
     class Meta:
                 verbose_name = "Запись"
