@@ -6,6 +6,7 @@ import ReviewPage from '@/pages/ReviewPage.vue'
 import ServicePage from '@/pages/ServicePage.vue'
 import AlbumPage from '@/pages/AlbumPage.vue'
 import { createRouter, createWebHistory } from 'vue-router'
+import TOTPPage from '@/pages/TOTPPage.vue'
 
 const router = createRouter({
   linkActiveClass: "active",
@@ -39,6 +40,10 @@ const router = createRouter({
     {
       path: "/album",
       component: AlbumPage
+    },
+    {
+      path: "/totp",
+      component: TOTPPage
     }
   ],
 })

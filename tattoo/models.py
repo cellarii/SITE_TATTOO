@@ -16,6 +16,7 @@ class Profile(models.Model):
 
     user=models.OneToOneField("auth.User", on_delete=models.CASCADE)
     role = models.TextField("Роль", choices=Role, default=Role.undefined)
+    totp_key = models.TextField("TOTP", null=True, blank=True)
 
     def __str__(self):
          return self.user.username

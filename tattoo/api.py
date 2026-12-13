@@ -1,3 +1,5 @@
+import datetime
+
 from rest_framework.viewsets import GenericViewSet
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -15,6 +17,8 @@ from tattoo.serializers import ProfileSerializer
 
 from django.db.models import Avg, Max, Min, Count
 from rest_framework import serializers
+
+import pyotp
 
 class ServiceViewSet(
     mixins.ListModelMixin,
@@ -208,6 +212,36 @@ class UserViewSet(
 class ProfileViewSet(mixins.ListModelMixin, GenericViewSet):
     queryset = Profile.objects.all()
     serializer_class = ProfileSerializer
+
+    @action(detail=False, url_path='refresh-totp', methods=['POST'])
+    def refresh_totp(self, request, *args, **kwargs):
+        random_str = pyotp.random_base32()
+        k = pyotp.totp.TOTP(random_str)
+        self.request.user.profile.totp_key = random_str
+        self.request.user.profile.save()
+
+        url=k.provisioning_uri(name=self.request.user.username, issuer_name='Тату-студия')
+        return Response({
+            "url": url
+        })
+
+    @action(detail=False, url_path='validate-totp', methods=['POST'])
+    def validate_totp(self, request, *args, **kwargs):
+        class InnerSerializer(serializers.Serializer):
+            key=serializers.CharField()
+
+        serializer=InnerSerializer(data=self.request.data)
+        serializer.is_valid()
+
+        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+
+        if k.verify(serializer.validated_data['key']):
+            request.session['totp_activated']=True
+            request.session['totp_timeout']=datetime.now()+datetime.timedelta(seconds=30)
+            return Response({'status': 'ok'})
+
+        request.session['totp_activated']=False
+        return Response({'status': 'resticted'})
 
     @action(detail=False, url_path='masters', methods=['GET'])
     def get_masters(self, *args, **kwargs):
