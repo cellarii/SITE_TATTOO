@@ -164,6 +164,32 @@ class ReviewViewSet(
                                                    'appointment__master')
     serializer_class=ReviewSerializer
 
+    filter_params={
+        'rating': 'rating',
+        'year': 'appointment__date__year',
+    }
+
+    def get_queryset(self):
+        qs =super().get_queryset()
+        for param, field in self.filter_params.items():
+            value=self.request.query_params.get(param)
+
+            if value=='all':
+                 continue
+
+            if param=='rating':
+                if value=='good':
+                    qs=qs.filter(**{f'{field}__gte':4})
+                 
+                if value=='bad':
+                    qs=qs.filter(**{f'{field}__lte':3})
+
+            if param=='year':
+                qs=qs.filter(**{field:int(value)})
+
+        return qs
+        
+
     class StatsSerializer(serializers.Serializer):
             count=serializers.IntegerField()
             avg=serializers.FloatField()

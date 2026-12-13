@@ -7,24 +7,35 @@ const appointments = ref([])
 const reviewToAdd = ref({})
 const reviewToEdit = ref({})
 const reviews = ref([])
-const statistics=ref({})
+const statistics = ref({})
+
+const ratingFilter = ref('all');
+const yearFilter=ref('all');
 
 const rating = [1, 2, 3, 4, 5]
+const years=ref([])
 
 async function fetchReviews() {
-    const r = await axios.get('/api/reviews/');
-    console.log(r.data);
+    const r = await axios.get('/api/reviews/', {
+        params: {
+            rating: ratingFilter.value,
+            year: yearFilter.value
+        }
+    });
     reviews.value = r.data;
 }
 
 async function fetchAppointments() {
     const r = await axios.get('/api/appointments/')
     appointments.value = r.data
+
+    const allYears=r.data.map(a=>new Date(a.date).getFullYear())
+    years.value=[...new Set(allYears)].sort((a,b)=>b-a)
 }
 
 async function fetchStatistics() {
     const r = await axios.get('/api/appointments/stats')
-    statistics.value=r.data
+    statistics.value = r.data
 }
 
 async function onReviewAdd() {
@@ -98,8 +109,9 @@ onBeforeMount(async () => {
                 <div class="col">
                     <div class="form-floating">
                         <select class="form-select" v-model="reviewToAdd.appointment" required>
-                            <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{ a.service_instance.name
-                            }}</option>
+                            <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{
+                                a.service_instance.name
+                                }}</option>
                         </select>
                         <label for="floatingInput">Запись</label>
                     </div>
@@ -110,8 +122,24 @@ onBeforeMount(async () => {
             </div>
         </form>
 
+        <div style="margin-top: 10px;">
+            <select class="form-select" v-model="ratingFilter" @change="fetchReviews">
+                <option value="all">Все оценки</option>
+                <option value="good">Положительные</option>
+                <option value="bad">Отрицательные</option>
+            </select>
+        </div>
+
+        <div style="margin-top: 10px;">
+            <select class="form-select" v-model="yearFilter" @change="fetchReviews">
+                <option value="all">Весь период</option>
+                <option v-for="y in years" :value="String(y)">{{ y }}</option>
+            </select>
+        </div>
+
         <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
-            Количество отзывов: {{ statistics.count }}, Среднее количество отзывов: {{ statistics.avg }}, Минимальный id в БД: {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+            Количество отзывов: {{ statistics.count }}, Среднее количество отзывов: {{ statistics.avg }}, Минимальный id
+            в БД: {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
         </div>
 
         <div>
@@ -163,7 +191,8 @@ onBeforeMount(async () => {
                         <div class="col">
                             <div class="form-floating">
                                 <select class="form-select" v-model="reviewToEdit.appointment">
-                                    <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{ a.service_instance.name }}</option>
+                                    <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{
+                                        a.service_instance.name }}</option>
                                 </select>
                                 <label for="floatingInput">Запись</label>
                             </div>
@@ -172,7 +201,8 @@ onBeforeMount(async () => {
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
-                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal" @click="onReviewUpdate()">Сохранить</button>
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                        @click="onReviewUpdate()">Сохранить</button>
                 </div>
             </div>
         </div>
