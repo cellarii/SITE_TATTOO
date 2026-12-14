@@ -2,26 +2,30 @@
 import { computed, onBeforeMount, ref } from 'vue';
 import axios from "axios";
 import Cookies from 'js-cookie';
+import { filter } from 'lodash';
 
 const portfolios = ref([])
 const services = ref({})
 const masters = ref({})
 const portfolioToAdd = ref({})
 const portfolioToEdit = ref({})
+const album = ref([])
 
 const albumAddPictureRef = ref()
 const albumAddImageUrl = ref()
 
 const portfolioForAlbumAdd = ref(null)
 
-const statistics=ref({})
+const statistics = ref({})
 
-const serviceFilter=ref('all')
-const masterFilter=ref('all')
+const serviceFilter = ref('all')
+const masterFilter = ref('all')
+
+const selectedPortfolio = ref(null)
 
 async function dropFilters(prams) {
-    serviceFilter.value='all';
-    masterFilter.value='all';
+    serviceFilter.value = 'all';
+    masterFilter.value = 'all';
     fetchPortfolios();
 }
 
@@ -43,8 +47,8 @@ async function onAlbumAdd() {
 }
 
 async function fetchPortfolios() {
-    const r = await axios.get('/api/portfolios/',{
-        params:{
+    const r = await axios.get('/api/portfolios/', {
+        params: {
             master: masterFilter.value,
             service: serviceFilter.value,
         }
@@ -60,7 +64,7 @@ async function fetchServices() {
 
 async function fetchMasters() {
     const r = await axios.get('/api/profile/masters/')
-    masters.value = r.data.sort((a,b)=>a.username.localeCompare(b.username));
+    masters.value = r.data.sort((a, b) => a.username.localeCompare(b.username));
 }
 
 async function onPortfolioAdd() {
@@ -95,7 +99,13 @@ async function albumAddPictureChange(params) {
 
 async function fetchStatistics() {
     const r = await axios.get('/api/appointments/stats')
-    statistics.value=r.data
+    statistics.value = r.data
+}
+
+async function OnPortfolioImagesClick(portfolio) {
+    selectedPortfolio.value = portfolio.id;
+    const r = await axios.get('/api/album/');
+    album.value = r.data.filter(item => item.portfolio == portfolio.id);
 }
 
 onBeforeMount(async () => {
@@ -148,7 +158,8 @@ onBeforeMount(async () => {
         </div>
 
         <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
-            Количество портфолио: {{ statistics.count }}, Среднее количество портфолио: {{ statistics.avg }}, Минимальный id в
+            Количество портфолио: {{ statistics.count }}, Среднее количество портфолио: {{ statistics.avg }},
+            Минимальный id в
             БД:
             {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
         </div>
@@ -158,6 +169,11 @@ onBeforeMount(async () => {
                 <div class="col">
                     Услуга: {{ item.service_instance.name }}<br>
                     Мастер: {{ item.master_instance.username }}<br>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#portfolioImages" @click="OnPortfolioImagesClick(item)">
+                        <i class="bi bi-images"></i>
+                    </button>
                 </div>
                 <div class="col-auto">
                     <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addAlbum"
@@ -238,6 +254,46 @@ onBeforeMount(async () => {
             </div>
         </div>
     </div>
+
+    <!--МОДАЛКА С КАРУСЕЛЬЮ-->
+    <div class="modal fade" id="portfolioImages" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Работы портфолио</h5>
+
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div id="carouselExampleControls" class="carousel carousel-dark slide" data-bs-ride="carousel">
+                        <div class="carousel-inner">
+                            <div class="carousel-item" :class="{ active: index == 0 }" v-for="(image, index) in album">
+                                <img :src=image.image class="carousel-image">
+                            </div>
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleControls"
+                            data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Предыдущий</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleControls"
+                            data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Следующий</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Закрыть
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </template>
 
 <style lange="scss" scoped>
@@ -246,5 +302,13 @@ onBeforeMount(async () => {
     margin: 0.5rem 0;
     border: 1px solid silver;
     border-radius: 8px;
+}
+
+.carousel-image {
+    width: 100%;
+    height: 450px;
+    object-fit: contain;
+    object-position: center;
+    margin: 0 auto;
 }
 </style>
