@@ -31,6 +31,20 @@ class ServiceViewSet(
     queryset = Service.objects.all()
     serializer_class = ServiceSerializer
 
+    filter_params={
+            'type': 'type_id',
+        }
+    
+    def get_queryset(self):
+        qs =super().get_queryset()
+        for param, field in self.filter_params.items():
+            value=self.request.query_params.get(param)
+    
+            if value!='all':
+                qs = qs.filter(**{field: value})
+    
+        return qs
+
     class StatsSerializer(serializers.Serializer):
         count=serializers.IntegerField()
         avg=serializers.FloatField()

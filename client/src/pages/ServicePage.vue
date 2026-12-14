@@ -4,7 +4,7 @@ import axios from "axios";
 import Cookies from 'js-cookie';
 
 const services = ref([])
-const loading = ref(false)
+const types = ref([])
 
 const serviceToAdd = ref({})
 const serviceToEdit = ref({})
@@ -17,15 +17,26 @@ const serviceEditImageUrl = ref()
 
 const pictureToView = ref({})
 
-const statistics=ref({})
+const statistics = ref({})
+
+const typeFilter = ref('all')
 
 async function onPictureClick(picture) {
   pictureToView.value = picture
 }
 
 async function fetchServices() {
-  const r = await axios.get('/api/services/');
+  const r = await axios.get('/api/services/', {
+    params: {
+      type: typeFilter.value,
+    }
+  });
   services.value = r.data;
+}
+
+async function fetchTypes() {
+  const r = await axios.get('/api/service-types/')
+  types.value = r.data.filter(type => type.name !== 'Неопределенно');
 }
 
 async function serviceAddPictureChange() {
@@ -83,7 +94,13 @@ async function fetchStatistics() {
   statistics.value = r.data
 }
 
+async function dropFilters() {
+  typeFilter.value = 'all';
+  fetchServices();
+}
+
 onBeforeMount(async () => {
+  await fetchTypes()
   await fetchServices()
   await fetchStatistics()
 })
@@ -123,6 +140,17 @@ onBeforeMount(async () => {
         </div>
       </div>
     </form>
+
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 10px;">
+      <select class="form-select" v-model="typeFilter" @change="fetchServices">
+        <option value="all">Все услуги</option>
+        <option v-for="type in types" :value="type.id">
+          {{ type.name }}
+        </option>
+      </select>
+
+      <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
+    </div>
 
     <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
       Количество услуг: {{ statistics.count }}, Среднее количество услуг: {{ statistics.avg }}, Минимальный id в БД:
