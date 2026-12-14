@@ -137,7 +137,7 @@ onBeforeMount(async () => {
 
             <select class="form-select" v-model="yearFilter" @change="fetchReviews">
                 <option value="all">Весь период</option>
-                <option v-for="y in years" :value="String(y)">{{ y }}</option>
+                <option v-for="year in years" :value="String(year)">{{ year }}</option>
             </select>
 
             <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>

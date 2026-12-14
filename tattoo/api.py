@@ -32,16 +32,17 @@ class ServiceViewSet(
     serializer_class = ServiceSerializer
 
     filter_params={
-            'type': 'type_id',
-        }
+        'type': 'type_id',
+    }
     
     def get_queryset(self):
         qs =super().get_queryset()
         for param, field in self.filter_params.items():
             value=self.request.query_params.get(param)
     
-            if value!='all':
-                qs = qs.filter(**{field: value})
+            if not value or value=='all':
+                continue
+            qs = qs.filter(**{field: value})
     
         return qs
 
@@ -101,6 +102,22 @@ class PortfolioViewSet(
     queryset = Portfolio.objects.all()
     serializer_class=PortfolioSerializer
 
+    filter_params={
+            'master': 'master_id',
+            'service': 'service_id',
+        }
+        
+    def get_queryset(self):
+        qs =super().get_queryset()
+        for param, field in self.filter_params.items():
+            value=self.request.query_params.get(param)
+        
+            if not value or value=='all':
+                continue
+            qs = qs.filter(**{field: value})
+        
+        return qs
+
     class StatsSerializer(serializers.Serializer):
         count=serializers.IntegerField()
         avg=serializers.FloatField()
@@ -157,23 +174,42 @@ class AppointmentViewSet(
     queryset = Appointment.objects.all()
     serializer_class=AppointmentSerializer
 
+    filter_params={
+            'service': 'service',
+            'master': 'master',
+            'year': 'date__year',
+        }
+
+    
     def get_queryset(self):
         qs = super().get_queryset().select_related('service', 'master', 'client')
 
-        user=self.request.user
+        user = self.request.user
 
         if user.is_superuser:
-            return qs
+            pass
+        elif user.profile.role == Profile.Role.client:
+            qs = qs.filter(client=user)
+        elif user.profile.role == Profile.Role.master:
+            qs = qs.filter(master=user)
+        else:
+            return qs.none()
 
-        role=user.profile.role
+        for param, field in self.filter_params.items():
+            value = self.request.query_params.get(param)
 
-        if role==Profile.Role.client:
-            return qs.filter(client=user)
+            if not value or value == 'all':
+                continue
 
-        if role==Profile.Role.master:
-            return qs.filter(master=user)
+            if param in ('service', 'master'):
+                qs = qs.filter(**{field: value})
 
-        return qs.none()
+            elif param == 'year':
+                if value.isdigit():
+                    qs = qs.filter(**{field: int(value)})
+
+        return qs
+
         
     class StatsSerializer(serializers.Serializer):
             count=serializers.IntegerField()
@@ -216,7 +252,7 @@ class ReviewViewSet(
         for param, field in self.filter_params.items():
             value=self.request.query_params.get(param)
 
-            if value=='all':
+            if value=='all' or not value:
                  continue
 
             if param=='rating':

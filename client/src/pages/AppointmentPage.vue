@@ -11,24 +11,42 @@ const statistics = ref({})
 const appointmentToAdd = ref({})
 const appointmentToEdit = ref({})
 
+const masterFilter = ref('all')
+const serviceFilter = ref('all')
+const yearFilter = ref('all')
+const years = ref([])
+
 // const page = ref(1)
 // const pageItemsCount = ref(5)
 
 async function fetchAppointments() {
-    const r = await axios.get('/api/appointments/');
+    const r = await axios.get('/api/appointments/', {
+        params: {
+            master: masterFilter.value,
+            service: serviceFilter.value,
+            year: yearFilter.value,
+        }
+    });
     appointments.value = r.data;
 }
 
+async function fetchYears(params) {
+    const allYears = appointments.value.map(a => new Date(a.date).getFullYear())
+    years.value = [...new Set(allYears)].sort((a, b) => b - a)
+}
+
 async function fetchServices() {
-    const r = await axios.get('/api/services')
-    console.log(r.data)
-    services.value = r.data
+    const r = await axios.get('/api/services/', {
+        params: {
+            type: 'all'
+        }
+    });
+    services.value = r.data;
 }
 
 async function fetchMasters() {
     const r = await axios.get('/api/profile/masters/')
-    console.log(r.data)
-    masters.value = r.data
+    masters.value = r.data.sort((a,b)=>a.username.localeCompare(b.username));
 }
 
 async function fetchClients() {
@@ -39,7 +57,7 @@ async function fetchClients() {
 
 async function fetchStatistics() {
     const r = await axios.get('/api/appointments/stats')
-    statistics.value=r.data
+    statistics.value = r.data
 }
 
 async function onAppoinmentAdd() {
@@ -72,6 +90,13 @@ async function onAppointmentUpdate(params) {
     fetchAppointments()
 }
 
+async function dropFilters() {
+    serviceFilter.value = 'all';
+    yearFilter.value = 'all';
+    masterFilter.value='all';
+    fetchAppointments();
+}
+
 // const appointmentsFiltered = computed(() => {
 //     return appointments.value.slice(
 //         page.value * pageItemsCount.value,
@@ -89,11 +114,11 @@ onBeforeMount(async () => {
     await fetchMasters()
     await fetchClients()
     await fetchStatistics()
+    await fetchYears()
 })
 
 </script>
 <template>
-    Услуга мастер новые/старые
     <!--<div class="container">
         <table class="table">
             <thead>
@@ -190,8 +215,28 @@ onBeforeMount(async () => {
             </div>
         </form>
 
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px;">
+            <select class="form-select" v-model="yearFilter" @change="fetchAppointments">
+                <option value="all">Весь период</option>
+                <option v-for="year in years" :value="String(year)">{{ year }}</option>
+            </select>
+
+            <select class="form-select" v-model="serviceFilter" @change="fetchAppointments">
+                <option value="all">Все услуги</option>
+                <option v-for="service in services" :value="service.id">{{ service.name }}</option>
+            </select>
+
+            <select class="form-select" v-model="masterFilter" @change="fetchAppointments">
+                <option value="all">Все мастера</option>
+                <option v-for="master in masters" :value="master.id">{{ master.username }}</option>
+            </select>
+
+            <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
+        </div>
+
         <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
-            Количество записей: {{ statistics.count }}, Среднее количество записей: {{ statistics.avg }}, Минимальный id в БД: {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+            Количество записей: {{ statistics.count }}, Среднее количество записей: {{ statistics.avg }}, Минимальный id
+            в БД: {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
         </div>
 
         <div>
@@ -226,50 +271,54 @@ onBeforeMount(async () => {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="row">
-                        <div class="col">
-                            <div class="form-floating">
-                                <input type="date" step="1" class="form-control" v-model="appointmentToEdit.date">
-                                <label for="floatingInput">Дата</label>
+                    <div
+                        style="display: grid">
+                        <div class="row">
+                            <div class="col">
+                                <div class="form-floating">
+                                    <input type="date" step="1" class="form-control" v-model="appointmentToEdit.date">
+                                    <label for="floatingInput">Дата</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-floating">
-                                <input type="time" class="form-control" v-model="appointmentToEdit.time">
-                                <label for="floatingInput">Время</label>
+                            <div class="col">
+                                <div class="form-floating">
+                                    <input type="time" class="form-control" v-model="appointmentToEdit.time">
+                                    <label for="floatingInput">Время</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-floating">
-                                <select class="form-select" v-model="appointmentToEdit.service">
-                                    <option :value="s.id" v-for="s in services">{{ s.name }}</option>
-                                </select>
-                                <label for="floatingInput">Услуга</label>
+                            <div class="col">
+                                <div class="form-floating">
+                                    <select class="form-select" v-model="appointmentToEdit.service">
+                                        <option :value="s.id" v-for="s in services">{{ s.name }}</option>
+                                    </select>
+                                    <label for="floatingInput">Услуга</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-floating">
-                                <select class="form-select" v-model="appointmentToEdit.master">
-                                    <option :value="m.id" v-for="m in masters">{{ m.username }}</option>
-                                </select>
-                                <label for="floatingInput">Мастер</label>
+                            <div class="col">
+                                <div class="form-floating">
+                                    <select class="form-select" v-model="appointmentToEdit.master">
+                                        <option :value="m.id" v-for="m in masters">{{ m.username }}</option>
+                                    </select>
+                                    <label for="floatingInput">Мастер</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-floating">
-                                <select class="form-select" v-model="appointmentToEdit.client">
-                                    <option :value="c.id" v-for="c in clients">{{ c.username }}</option>
-                                </select>
-                                <label for="floatingInput">Клиент</label>
+                            <div class="col">
+                                <div class="form-floating">
+                                    <select class="form-select" v-model="appointmentToEdit.client">
+                                        <option :value="c.id" v-for="c in clients">{{ c.username }}</option>
+                                    </select>
+                                    <label for="floatingInput">Клиент</label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-floating">
-                                <input type="text" class="form-control" v-model="appointmentToEdit.comment">
-                                <label for="floatingInput">Комментарий</label>
+                            <div class="col">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" v-model="appointmentToEdit.comment">
+                                    <label for="floatingInput">Комментарий</label>
+                                </div>
                             </div>
                         </div>
                     </div>
+
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>

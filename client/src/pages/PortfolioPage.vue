@@ -16,6 +16,15 @@ const portfolioForAlbumAdd = ref(null)
 
 const statistics=ref({})
 
+const serviceFilter=ref('all')
+const masterFilter=ref('all')
+
+async function dropFilters(prams) {
+    serviceFilter.value='all';
+    masterFilter.value='all';
+    fetchPortfolios();
+}
+
 async function onAlbumModelOpen(portfolio) {
     portfolioForAlbumAdd.value = portfolio
     if (albumAddImageUrl.value) URL.revokeObjectURL(albumAddImageUrl.value)
@@ -34,7 +43,12 @@ async function onAlbumAdd() {
 }
 
 async function fetchPortfolios() {
-    const r = await axios.get('/api/portfolios/');
+    const r = await axios.get('/api/portfolios/',{
+        params:{
+            master: masterFilter.value,
+            service: serviceFilter.value,
+        }
+    });
     console.log(r.data)
     portfolios.value = r.data;
 }
@@ -46,7 +60,7 @@ async function fetchServices() {
 
 async function fetchMasters() {
     const r = await axios.get('/api/profile/masters/')
-    masters.value = r.data
+    masters.value = r.data.sort((a,b)=>a.username.localeCompare(b.username));
 }
 
 async function onPortfolioAdd() {
@@ -118,6 +132,20 @@ onBeforeMount(async () => {
                 </div>
             </div>
         </form>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px;">
+            <select class="form-select" v-model="serviceFilter" @change="fetchPortfolios">
+                <option value="all">Все услуги</option>
+                <option v-for="service in services" :value="service.id">{{ service.name }}</option>
+            </select>
+
+            <select class="form-select" v-model="masterFilter" @change="fetchPortfolios">
+                <option value="all">Все мастера</option>
+                <option v-for="master in masters" :value="master.id">{{ master.username }}</option>
+            </select>
+
+            <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
+        </div>
 
         <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
             Количество портфолио: {{ statistics.count }}, Среднее количество портфолио: {{ statistics.avg }}, Минимальный id в
