@@ -1,5 +1,10 @@
 import datetime
 
+from django.http import HttpResponse, FileResponse
+from docxtpl import DocxTemplate
+from django.conf import settings
+from openpyxl import  Workbook
+
 from rest_framework.viewsets import GenericViewSet
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -227,6 +232,41 @@ class AppointmentViewSet(
         )
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
+
+    @action(methods=['GET'], detail=False, url_path='generate-word')
+    def generate_word(self, request, *args, **kwargs):
+        path=settings.BASE_DIR / 'templates' / 'tattoo' / 'Sample.docx'
+        doc=DocxTemplate(path)
+
+        appointments=self.get_queryset().select_related('service', 'master', 'client')
+
+        name='first sample'
+        context={
+            "items":[
+                {
+                    "date": f"{a.date} {a.time}",
+                    "master": a.master.username,
+                    "client": a.client.username,
+                    "service": a.service.name,
+                    "comment": a.comment
+                }
+                for a in appointments
+            ]
+        }
+
+        doc.render(context)
+
+        import io
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        buffer.seek(0)
+
+        response =  FileResponse(
+            buffer,
+            as_attachment=True,
+            filename=f"{name}.docx"
+        )
+        return response
 
 class ReviewViewSet(
     mixins.ListModelMixin,

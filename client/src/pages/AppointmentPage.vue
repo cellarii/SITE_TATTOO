@@ -119,6 +119,7 @@ onBeforeMount(async () => {
 
 </script>
 <template>
+    <a href="/api/appointments/generate-word/">Скачать word</a>
     <!--<div class="container">
         <table class="table">
             <thead>
