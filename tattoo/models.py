@@ -30,11 +30,22 @@ class Service(models.Model):
     name = models.TextField("Название")
     price = models.IntegerField("Стоимость")
     duration = models.PositiveBigIntegerField("Длительность (мин)", null=False)
+    type=models.ForeignKey("tattoo.ServiceType", null=True, on_delete=models.SET_DEFAULT, default=4, blank=True)
     image = models.ImageField("Картинка", null = True, upload_to="service")
 
     class Meta:
         verbose_name = "Услуга"
         verbose_name_plural = "Услуги"
+
+    def __str__(self):
+         return self.name
+
+class ServiceType(models.Model):
+    name = models.TextField("Название")
+
+    class Meta:
+        verbose_name = "Вид услуги"
+        verbose_name_plural = "Вид услуги"
 
     def __str__(self):
          return self.name

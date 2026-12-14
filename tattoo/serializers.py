@@ -1,11 +1,16 @@
 from rest_framework import serializers
 
-from tattoo.models import Service, Portfolio, Review, Appointment, PortfolioImage, Profile
+from tattoo.models import Service, Portfolio, Review, Appointment, PortfolioImage, Profile, ServiceType
 from django.contrib.auth.models import User
 
 class ServiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Service
+        fields = '__all__'
+
+class ServiceTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ServiceType
         fields = '__all__'
 
 class UserSerializer(serializers.ModelSerializer):

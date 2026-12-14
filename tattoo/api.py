@@ -5,14 +5,14 @@ from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from tattoo.models import Profile, Service, Appointment, Review, Portfolio, PortfolioImage
+from tattoo.models import Profile, Service, Appointment, Review, Portfolio, PortfolioImage, ServiceType
 from django.contrib.auth.models import User
 from django.contrib.auth import logout as django_logout
 from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 
 from tattoo.serializers import ServiceSerializer, PortfolioSerializer, ReviewSerializer, AppointmentSerializer
-from tattoo.serializers import UserSerializer, PortfolioImageSerializer
+from tattoo.serializers import UserSerializer, PortfolioImageSerializer, ServiceTypeSerializer
 from tattoo.serializers import ProfileSerializer
 
 from django.db.models import Avg, Max, Min, Count
@@ -40,6 +40,34 @@ class ServiceViewSet(
     @action(detail=False, methods=['GET'], url_path='stats')
     def get_stats(self, request, *args, **kwargs):
         stats = Service.objects.aggregate(
+            count=Count("*"),
+            avg=Avg("id"),
+            max=Max("id"),
+            min=Min("id"),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
+class ServiceTypeViewSet(
+    mixins.ListModelMixin,
+    mixins.DestroyModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    GenericViewSet
+    ):
+    queryset = ServiceType.objects.all()
+    serializer_class = ServiceTypeSerializer
+
+    class StatsSerializer(serializers.Serializer):
+        count=serializers.IntegerField()
+        avg=serializers.FloatField()
+        max=serializers.IntegerField()
+        min=serializers.IntegerField()
+
+    @action(detail=False, methods=['GET'], url_path='stats')
+    def get_stats(self, request, *args, **kwargs):
+        stats = ServiceType.objects.aggregate(
             count=Count("*"),
             avg=Avg("id"),
             max=Max("id"),

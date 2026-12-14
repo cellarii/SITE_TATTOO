@@ -10,10 +10,10 @@ const reviews = ref([])
 const statistics = ref({})
 
 const ratingFilter = ref('all');
-const yearFilter=ref('all');
+const yearFilter = ref('all');
 
 const rating = [1, 2, 3, 4, 5]
-const years=ref([])
+const years = ref([])
 
 async function fetchReviews() {
     const r = await axios.get('/api/reviews/', {
@@ -29,13 +29,19 @@ async function fetchAppointments() {
     const r = await axios.get('/api/appointments/')
     appointments.value = r.data
 
-    const allYears=r.data.map(a=>new Date(a.date).getFullYear())
-    years.value=[...new Set(allYears)].sort((a,b)=>b-a)
+    const allYears = r.data.map(a => new Date(a.date).getFullYear())
+    years.value = [...new Set(allYears)].sort((a, b) => b - a)
 }
 
 async function fetchStatistics() {
     const r = await axios.get('/api/appointments/stats')
     statistics.value = r.data
+}
+
+async function dropFilters() {
+    ratingFilter.value = 'all';
+    yearFilter.value = 'all';
+    fetchReviews();
 }
 
 async function onReviewAdd() {
@@ -111,7 +117,7 @@ onBeforeMount(async () => {
                         <select class="form-select" v-model="reviewToAdd.appointment" required>
                             <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{
                                 a.service_instance.name
-                                }}</option>
+                            }}</option>
                         </select>
                         <label for="floatingInput">Запись</label>
                     </div>
@@ -122,19 +128,19 @@ onBeforeMount(async () => {
             </div>
         </form>
 
-        <div style="margin-top: 10px;">
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px;">
             <select class="form-select" v-model="ratingFilter" @change="fetchReviews">
                 <option value="all">Все оценки</option>
                 <option value="good">Положительные</option>
                 <option value="bad">Отрицательные</option>
             </select>
-        </div>
 
-        <div style="margin-top: 10px;">
             <select class="form-select" v-model="yearFilter" @change="fetchReviews">
                 <option value="all">Весь период</option>
                 <option v-for="y in years" :value="String(y)">{{ y }}</option>
             </select>
+
+            <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
         </div>
 
         <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
