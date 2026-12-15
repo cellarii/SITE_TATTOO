@@ -23,6 +23,7 @@ async function fetchReviews() {
         }
     });
     reviews.value = r.data;
+    fetchStatistics()
 }
 
 async function fetchAppointments() {
@@ -34,8 +35,26 @@ async function fetchAppointments() {
 }
 
 async function fetchStatistics() {
-    const r = await axios.get('/api/appointments/stats')
+    const r = await axios.get('/api/reviews/stats',{
+        params: {
+            rating: ratingFilter.value,
+            year: yearFilter.value
+        }
+    })
     statistics.value = r.data
+}
+
+const showStatistic = ref(false)
+const btnInfoText = ref('Показать статистику')
+
+function onInfoClick() {
+  showStatistic.value = !showStatistic.value;
+
+  if (showStatistic.value) {
+    btnInfoText.value = 'Скрыть статистику';
+  } else {
+    btnInfoText.value = 'Показать статистику';
+  }
 }
 
 async function dropFilters() {
@@ -143,9 +162,13 @@ onBeforeMount(async () => {
             <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
         </div>
 
-        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
-            Количество отзывов: {{ statistics.count }}, Среднее количество отзывов: {{ statistics.avg }}, Минимальный id
-            в БД: {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+        <button class="btn btn-dark" @click="onInfoClick">{{ btnInfoText }}</button>
+        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;" v-if="showStatistic">
+            Отзывов: {{ statistics.count }}<br>
+            <span v-if="statistics.count>1">
+                Средняя оценка: {{ statistics.avg_rating?.toFixed(1) }}<br>
+                Хороших (4-5): {{ statistics.good }}, плохих (1-3): {{ statistics.bad }}
+            </span>
         </div>
 
         <div>

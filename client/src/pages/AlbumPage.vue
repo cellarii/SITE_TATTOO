@@ -3,8 +3,6 @@ import { computed, onBeforeMount, ref } from 'vue';
 import axios from "axios";
 
 const album = ref([])
-//const portfolios = ref([])
-const statistics = ref({})
 
 async function fetchAlbum() {
     const r = await axios.get('/api/album/')
@@ -12,40 +10,9 @@ async function fetchAlbum() {
     console.log(r.data)
 }
 
-// async function fetchPortfolios() {
-//     const r = await axios.get('/api/portfolios/')
-//     portfolios.value = r.data
-//     console.log(r.data)
-// }
-
 onBeforeMount(async () => {
     await fetchAlbum()
-    //await fetchPortfolios()
-    await fetchStatistics()
 })
-
-// const albumByPortfolio = computed(() => {
-//     const map = {}
-//     for (const item of album.value) {
-//         const pid = item.portfolio
-//         if (map[pid] === undefined) {
-//             map[pid] = []
-//         }
-//         map[pid].push(item)
-//     }
-//     return map
-// })
-
-// const portfoliosWithImages = computed(() => {
-//     const result = []
-//     for (const p of portfolios.value) {
-//         const images = albumByPortfolio.value[p.id] || []
-//         if (images.length > 0) {
-//             result.push(p)
-//         }
-//     }
-//     return result
-// })
 
 const pictureToView = ref({})
 
@@ -57,21 +24,10 @@ async function onAlbumDelete(album) {
     await axios.delete(`/api/album/${album.id}/`);
     fetchAlbum()
 }
-
-async function fetchStatistics() {
-    const r = await axios.get('/api/appointments/stats')
-    statistics.value = r.data
-}
 </script>
 
 <template>
     альбомчик
-    <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
-        Количество работ в галерее: {{ statistics.count }}, Среднее количество работ в галерее: {{ statistics.avg }},
-        Минимальный id в
-        БД:
-        {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
-    </div>
     <div class="gallery">
         <div v-for="item in album" :key="item.id" class="image-box">
             <img :src="item.image" alt="Работа мастера" data-bs-target="#clickPicture" data-bs-toggle="modal"

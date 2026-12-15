@@ -21,6 +21,10 @@ const statistics = ref({})
 
 const typeFilter = ref('all')
 
+const showStatistic = ref(false)
+
+const btnInfoText = ref('Показать статистику')
+
 async function onPictureClick(picture) {
   pictureToView.value = picture
 }
@@ -32,6 +36,7 @@ async function fetchServices() {
     }
   });
   services.value = r.data;
+  fetchStatistics()
 }
 
 async function fetchTypes() {
@@ -92,13 +97,27 @@ async function onServiceUpdate(params) {
 }
 
 async function fetchStatistics() {
-  const r = await axios.get('/api/appointments/stats')
+  const r = await axios.get('/api/services/stats/', {
+    params: {
+      type: typeFilter.value,
+    }
+  })
   statistics.value = r.data
 }
 
 async function dropFilters() {
   typeFilter.value = 'all';
   fetchServices();
+}
+
+function onInfoClick() {
+  showStatistic.value = !showStatistic.value;
+
+  if (showStatistic.value) {
+    btnInfoText.value = 'Скрыть статистику';
+  } else {
+    btnInfoText.value = 'Показать статистику';
+  }
 }
 
 onBeforeMount(async () => {
@@ -162,9 +181,14 @@ onBeforeMount(async () => {
       <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
     </div>
 
-    <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
-      Количество услуг: {{ statistics.count }}, Среднее количество услуг: {{ statistics.avg }}, Минимальный id в БД:
-      {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+    <button class="btn btn-dark" @click="onInfoClick">{{ btnInfoText }}</button>
+    <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;" v-if="showStatistic">
+      Услуг: {{ statistics.count }}<br>
+      <span v-if="statistics.count>1">
+        Цена от {{ statistics.min_price }} до {{ statistics.max_price }}<br>
+        Средняя цена: {{ Math.round(statistics.avg_price) }}<br>
+        Средняя длительность: {{ Math.round(statistics.avg_duration) }} мин
+      </span>
     </div>
 
     <div>

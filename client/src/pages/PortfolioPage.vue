@@ -44,6 +44,7 @@ async function onAlbumAdd() {
     formData.append('portfolio', portfolioForAlbumAdd.value.id)
 
     await axios.post('/api/album/', formData)
+    fetchStatistics()
 }
 
 async function fetchPortfolios() {
@@ -53,8 +54,8 @@ async function fetchPortfolios() {
             service: serviceFilter.value,
         }
     });
-    console.log(r.data)
     portfolios.value = r.data;
+    fetchStatistics()
 }
 
 async function fetchServices() {
@@ -98,12 +99,31 @@ async function albumAddPictureChange(params) {
 }
 
 async function fetchStatistics() {
-    const r = await axios.get('/api/appointments/stats')
+    const r = await axios.get('/api/portfolios/stats/', {
+        params: {
+            master: masterFilter.value,
+            service: serviceFilter.value,
+        }
+    })
     statistics.value = r.data
+}
+
+const showStatistic = ref(false)
+const btnInfoText = ref('Показать статистику')
+
+function onInfoClick() {
+    showStatistic.value = !showStatistic.value;
+
+    if (showStatistic.value) {
+        btnInfoText.value = 'Скрыть статистику';
+    } else {
+        btnInfoText.value = 'Показать статистику';
+    }
 }
 
 async function OnPortfolioImagesClick(portfolio) {
     selectedPortfolio.value = portfolio.id;
+    album.value = null
     const r = await axios.get('/api/album/');
     album.value = r.data.filter(item => item.portfolio == portfolio.id);
 }
@@ -157,11 +177,13 @@ onBeforeMount(async () => {
             <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
         </div>
 
-        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
-            Количество портфолио: {{ statistics.count }}, Среднее количество портфолио: {{ statistics.avg }},
-            Минимальный id в
-            БД:
-            {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+        <button class="btn btn-dark" @click="onInfoClick">{{ btnInfoText }}</button>
+        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;" v-if="showStatistic">
+            Портфолио: {{ statistics.count }}<br>
+            Фотографий в работах: {{ statistics.images }}<br>
+            <span v-if="statistics.count>1">
+                Мастеров: {{ statistics.masters }}, услуг: {{ statistics.services }}<br>
+            </span>
         </div>
 
         <div>
@@ -171,7 +193,8 @@ onBeforeMount(async () => {
                     Мастер: {{ item.master_instance.username }}<br>
                 </div>
                 <div class="col-auto">
-                    <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#portfolioImages" @click="OnPortfolioImagesClick(item)">
+                    <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#portfolioImages"
+                        @click="OnPortfolioImagesClick(item)">
                         <i class="bi bi-images"></i>
                     </button>
                 </div>

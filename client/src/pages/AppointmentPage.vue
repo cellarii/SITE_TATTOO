@@ -28,6 +28,7 @@ async function fetchAppointments() {
         }
     });
     appointments.value = r.data;
+    fetchStatistics()
 }
 
 async function fetchYears(params) {
@@ -56,7 +57,13 @@ async function fetchClients() {
 }
 
 async function fetchStatistics() {
-    const r = await axios.get('/api/appointments/stats')
+    const r = await axios.get('/api/appointments/stats/', {
+        params: {
+            master: masterFilter.value,
+            service: serviceFilter.value,
+            year: yearFilter.value,
+        }
+    })
     statistics.value = r.data
 }
 
@@ -95,6 +102,19 @@ async function dropFilters() {
     yearFilter.value = 'all';
     masterFilter.value='all';
     fetchAppointments();
+}
+
+const showStatistic = ref(false)
+const btnInfoText = ref('Показать статистику')
+
+function onInfoClick() {
+  showStatistic.value = !showStatistic.value;
+
+  if (showStatistic.value) {
+    btnInfoText.value = 'Скрыть статистику';
+  } else {
+    btnInfoText.value = 'Показать статистику';
+  }
 }
 
 // const appointmentsFiltered = computed(() => {
@@ -190,9 +210,14 @@ onBeforeMount(async () => {
             <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
         </div>
 
-        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;">
-            Количество записей: {{ statistics.count }}, Среднее количество записей: {{ statistics.avg }}, Минимальный id
-            в БД: {{ statistics.min }}, Максимальный id в БД: {{ statistics.max }}
+        <button class="btn btn-dark" @click="onInfoClick">{{ btnInfoText }}</button>
+        <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;" v-if="showStatistic">
+            Записей: {{ statistics.count }}<br>
+            <span v-if="statistics.count>1">
+                Предстоящих: {{ statistics.soon }}<br>
+                Общая стоимость: {{ statistics.total_price }}<br>
+                Средняя стоимость: {{ Math.round(statistics.avg_price) }}
+            </span>
         </div>
 
         <div>

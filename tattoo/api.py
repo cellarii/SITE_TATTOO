@@ -20,13 +20,16 @@ from tattoo.serializers import ServiceSerializer, PortfolioSerializer, ReviewSer
 from tattoo.serializers import UserSerializer, PortfolioImageSerializer, ServiceTypeSerializer
 from tattoo.serializers import ProfileSerializer
 
-from django.db.models import Avg, Max, Min, Count
+from django.db.models import Avg, Max, Min, Count, Sum, Q
+from django.utils import timezone
 from rest_framework import serializers
 
 import pyotp
 
 from rest_framework.permissions import IsAuthenticated
 from tattoo.serializers import overlap, is_past
+
+from tattoo.permissions import TotpRequired
 
 class ServiceViewSet(
     mixins.ListModelMixin,
@@ -55,21 +58,22 @@ class ServiceViewSet(
         return qs
 
     class StatsSerializer(serializers.Serializer):
-        count=serializers.IntegerField()
-        avg=serializers.FloatField()
-        max=serializers.IntegerField()
-        min=serializers.IntegerField()
+        count = serializers.IntegerField()
+        avg_price = serializers.FloatField()
+        min_price = serializers.IntegerField()
+        max_price = serializers.IntegerField()
+        avg_duration = serializers.FloatField()
 
     @action(detail=False, methods=['GET'], url_path='stats')
     def get_stats(self, request, *args, **kwargs):
-        stats = Service.objects.aggregate(
+        stats = self.get_queryset().aggregate(
             count=Count("*"),
-            avg=Avg("id"),
-            max=Max("id"),
-            min=Min("id"),
+            avg_price=Avg("price"),
+            min_price=Min("price"),
+            max_price=Max("price"),
+            avg_duration=Avg("duration"),
         )
-        serializer = self.StatsSerializer(instance=stats)
-        return Response(serializer.data)
+        return Response(self.StatsSerializer(instance=stats).data)
 
 class ServiceTypeViewSet(
     mixins.ListModelMixin,
@@ -127,21 +131,20 @@ class PortfolioViewSet(
         return qs
 
     class StatsSerializer(serializers.Serializer):
-        count=serializers.IntegerField()
-        avg=serializers.FloatField()
-        max=serializers.IntegerField()
-        min=serializers.IntegerField()
-    
+        count = serializers.IntegerField()
+        masters = serializers.IntegerField()
+        services = serializers.IntegerField()
+        images = serializers.IntegerField()
+
     @action(detail=False, methods=['GET'], url_path='stats')
     def get_stats(self, request, *args, **kwargs):
-        stats = Portfolio.objects.aggregate(
-            count=Count("*"),
-            avg=Avg("id"),
-            max=Max("id"),
-            min=Min("id"),
+        stats = self.get_queryset().aggregate(
+            count=Count("id", distinct=True),
+            masters=Count("master", distinct=True),
+            services=Count("service", distinct=True),
+            images=Count("images"),
         )
-        serializer = self.StatsSerializer(instance=stats)
-        return Response(serializer.data)
+        return Response(self.StatsSerializer(instance=stats).data)
 
 class PortfolioImageViewSet(
     mixins.ListModelMixin,
@@ -153,23 +156,6 @@ class PortfolioImageViewSet(
 ):
     queryset = PortfolioImage.objects.all()
     serializer_class=PortfolioImageSerializer
-
-    class StatsSerializer(serializers.Serializer):
-            count=serializers.IntegerField()
-            avg=serializers.FloatField()
-            max=serializers.IntegerField()
-            min=serializers.IntegerField()
-        
-    @action(detail=False, methods=['GET'], url_path='stats')
-    def get_stats(self, request, *args, **kwargs):
-        stats = PortfolioImage.objects.aggregate(
-            count=Count("*"),
-            avg=Avg("id"),
-            max=Max("id"),
-            min=Min("id"),
-        )
-        serializer = self.StatsSerializer(instance=stats)
-        return Response(serializer.data)
 
 class AppointmentViewSet(
     mixins.ListModelMixin,
@@ -220,21 +206,20 @@ class AppointmentViewSet(
 
         
     class StatsSerializer(serializers.Serializer):
-            count=serializers.IntegerField()
-            avg=serializers.FloatField()
-            max=serializers.IntegerField()
-            min=serializers.IntegerField()
-        
+        count = serializers.IntegerField()
+        soon = serializers.IntegerField()
+        total_price = serializers.IntegerField()
+        avg_price = serializers.FloatField()
+
     @action(detail=False, methods=['GET'], url_path='stats')
     def get_stats(self, request, *args, **kwargs):
-        stats = Appointment.objects.aggregate(
+        stats = self.get_queryset().aggregate(
             count=Count("*"),
-            avg=Avg("id"),
-            max=Max("id"),
-            min=Min("id"),
+            soon=Count("id", filter=Q(date__gte=timezone.localdate())),
+            total_price=Sum("service__price"),
+            avg_price=Avg("service__price"),
         )
-        serializer = self.StatsSerializer(instance=stats)
-        return Response(serializer.data)
+        return Response(self.StatsSerializer(instance=stats).data)
 
     @action(methods=['GET'], detail=False, url_path='generate-word')
     def generate_word(self, request, *args, **kwargs):
@@ -345,21 +330,20 @@ class ReviewViewSet(
         
 
     class StatsSerializer(serializers.Serializer):
-            count=serializers.IntegerField()
-            avg=serializers.FloatField()
-            max=serializers.IntegerField()
-            min=serializers.IntegerField()
-        
+        count = serializers.IntegerField()
+        avg_rating = serializers.FloatField()
+        good = serializers.IntegerField()
+        bad = serializers.IntegerField()
+
     @action(detail=False, methods=['GET'], url_path='stats')
     def get_stats(self, request, *args, **kwargs):
-        stats = Review.objects.aggregate(
+        stats = self.get_queryset().aggregate(
             count=Count("*"),
-            avg=Avg("id"),
-            max=Max("id"),
-            min=Min("id"),
+            avg_rating=Avg("rating"),
+            good=Count("id", filter=Q(rating__gte=4)),
+            bad=Count("id", filter=Q(rating__lte=3)),
         )
-        serializer = self.StatsSerializer(instance=stats)
-        return Response(serializer.data)
+        return Response(self.StatsSerializer(instance=stats).data)
 
 class UserViewSet(
     mixins.ListModelMixin,
