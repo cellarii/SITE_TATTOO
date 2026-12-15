@@ -51,7 +51,9 @@ async function serviceEditPictureChange() {
 
 async function onServiceAdd() {
   const formData = new FormData();
-  formData.append('image', serviceAddPictureRef.value.files[0]);
+  if (serviceAddPictureRef.value.files[0]) {
+    formData.append('image', serviceAddPictureRef.value.files[0]);
+  }
   formData.set('name', serviceToAdd.value.name)
   formData.set('price', serviceToAdd.value.price)
   formData.set('duration', serviceToAdd.value.duration)
@@ -129,6 +131,14 @@ onBeforeMount(async () => {
             <label for="floatingInput">Длительность</label>
           </div>
         </div>
+        <div class="col">
+          <div class="form-floating">
+            <select class="form-select" v-model="serviceToAdd.type">
+              <option :value="t.id" v-for="t in types">{{ t.name }}</option>
+            </select>
+            <label for="floatingInput">Тип услуги</label>
+          </div>
+        </div>
         <div class="col-auto">
           <input type="file" class="form-control" ref="serviceAddPictureRef" @change="serviceAddPictureChange">
         </div>
@@ -176,6 +186,9 @@ onBeforeMount(async () => {
           <button class="btn btn-danger" @click="onServiceDelete(item)">
             <i class="bi bi-trash2"></i>
           </button>
+        </div>
+        <div class="col-auto">
+          <router-link :to="`/appointment/create?service=${item.id}`" class="btn btn-info">Записаться</router-link>
         </div>
       </div>
     </div>

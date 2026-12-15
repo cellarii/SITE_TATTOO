@@ -25,6 +25,9 @@ from rest_framework import serializers
 
 import pyotp
 
+from rest_framework.permissions import IsAuthenticated
+from tattoo.serializers import overlap, is_past
+
 class ServiceViewSet(
     mixins.ListModelMixin,
     mixins.DestroyModelMixin,
@@ -267,6 +270,39 @@ class AppointmentViewSet(
             filename=f"{name}.docx"
         )
         return response
+
+    class SlotSerializer(serializers.Serializer):
+        service=serializers.PrimaryKeyRelatedField(queryset=Service.objects.all())
+        date=serializers.DateField()
+        time=serializers.TimeField()
+
+    @action(detail=False, methods=['GET'], url_path='free-masters', permission_classes=[IsAuthenticated])
+    def free_masters(self, request):
+        slot=self.SlotSerializer(data=request.query_params)
+        slot.is_valid(raise_exception=True)
+        data=slot.validated_data
+
+        start=datetime.datetime.combine(data['date'], data['time'])
+        if is_past(start):
+            raise serializers.ValidationError("Нельзя записаться на прошедшее время")
+
+        busy_appointments=overlap(start, data['service'].duration)
+        for appointment in busy_appointments:
+            if request.user.id==appointment.client.id:
+                raise serializers.ValidationError("У вас уже есть запись на это время")
+
+        masters=User.objects.filter(profile__role=Profile.Role.master)
+        busy_masters=[]
+
+        for appointment in busy_appointments:
+            busy_masters.append(appointment.master.id)
+
+        masters=masters.exclude(id__in=busy_masters)
+
+        masters=masters.order_by('username')
+
+        return Response(UserSerializer(masters, many=True).data)
+
 
 class ReviewViewSet(
     mixins.ListModelMixin,

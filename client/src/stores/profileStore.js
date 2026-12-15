@@ -2,6 +2,8 @@ import { defineStore } from "pinia";
 import { ref, onBeforeMount } from "vue";
 import axios from 'axios';
 import Cookies from "js-cookie";
+axios.defaults.xsrfCookieName = 'csrftoken';
+axios.defaults.xsrfHeaderName = 'X-CSRFToken';
 
 const useProfileStore = defineStore('profileStore', () => {
     const isAuthenticated = ref(false);

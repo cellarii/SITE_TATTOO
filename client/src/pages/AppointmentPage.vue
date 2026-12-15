@@ -120,51 +120,6 @@ onBeforeMount(async () => {
 </script>
 <template>
     <a href="/api/appointments/generate-word/">Скачать word</a>
-    <!--<div class="container">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">Дата</th>
-                    <th scope="col">Время</th>
-                    <th scope="col">Услуга</th>
-                    <th scope="col">Мастер</th>
-                    <th scope="col">Клиент</th>
-                    <th scope="col">Комментарий</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="a in appointmentsFiltered">
-                    <th scope="row">{{ a.id }}</th>
-                    <td>{{ a.date }}</td>
-                    <td>{{ a.time }}</td>
-                    <td>{{ a.service_instance.name }}</td>
-                    <td>{{ a.master_instance.username }}</td>
-                    <td>{{ a.client_instance.username }}</td>
-                    <td>{{ a.comment }}</td>
-                </tr>
-            </tbody>
-        </table>
-        <nav aria-label="Page navigation example">
-            <ul class="pagination justify-content-center">
-                <li class="page-item" @click="page-=1">
-                    <a class="page-link" href="#">Previous</a>
-                </li>
-
-                <li @click=" page = page - 1" class="page-item" v-if="page - 1 > 0"><a class="page-link">{{ page - 1 }}</a></li>
-                <li class="page-item" v-if="page > 0"><span href="" class="page-link">{{ page }}</span></li>
-                <li @click="page = page + 1" class="page-item" v-if="page + 1 < pagesCount"><a class="page-link">{{ page + 1 }}</a></li>
-                <li @click="page = page + 2" class="page-item" v-if="page + 2 < pagesCount"><a class="page-link">{{ page + 2 }}</a></li>
-                <li @click="page = page + 3" class="page-item" v-if="page + 3 < pagesCount"><a class="page-link">{{ page + 3 }}</a></li>
-
-                <li v-for="i in pagesCount" class="page-item"><a class="page-link">{{ i }}</a></li>
-                <li class="page-item" @click="page+=1">
-                    <a class="page-link" href="#">Next</a>
-                </li>
-            </ul>
-        </nav>
-    </div>-->
-
     <div class="p-2">
         <form @submit.prevent.stop="onAppoinmentAdd">
             <div class="row">

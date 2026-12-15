@@ -31,14 +31,14 @@ class Service(models.Model):
     price = models.IntegerField("Стоимость")
     duration = models.PositiveBigIntegerField("Длительность (мин)", null=False)
     type=models.ForeignKey("tattoo.ServiceType", null=True, on_delete=models.SET_DEFAULT, default=4, blank=True)
-    image = models.ImageField("Картинка", null = True, upload_to="service")
+    image = models.ImageField("Картинка", null = True, upload_to="service", blank=True)
 
     class Meta:
         verbose_name = "Услуга"
         verbose_name_plural = "Услуги"
 
     def __str__(self):
-         return self.name
+        return self.name
 
 class ServiceType(models.Model):
     name = models.TextField("Название")
@@ -71,12 +71,7 @@ class PortfolioImage(models.Model):
             verbose_name = "Фото альбома"
             verbose_name_plural = "Фото альбома"
 
-class Appointment(models.Model):
-    class Status(models.TextChoices):
-          confirmed = 'confirmed', 'Подтверждено'
-          cancelled = 'cancelled', 'Отменено'
-          completed = 'completed', 'Завершено'
-    
+class Appointment(models.Model): 
     date = models.DateField("Дата")
     time = models.TimeField("Время")
     service = models.ForeignKey("tattoo.Service", on_delete=models.CASCADE)
