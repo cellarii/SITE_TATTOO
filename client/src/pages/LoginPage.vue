@@ -3,14 +3,23 @@ import {ref} from 'vue';
 import axios from 'axios';
 import useProfileStore from '@/stores/profileStore';
 import { storeToRefs } from 'pinia';
+import { useRouter } from 'vue-router';
 
 const username = ref('')
 const password = ref('')
 
 const profileStore = useProfileStore();
+const router=useRouter()
+const error=ref('')
 
 async function onLoginClic() {
-  profileStore.login(username.value, password.value);
+  error.value=''
+  try{
+    await profileStore.login(username.value, password.value);
+    router.push('/service')
+  } catch (e) {
+    error.value="Неверный логин или пароль"
+  }
 }
 
 </script>
@@ -26,6 +35,7 @@ async function onLoginClic() {
         <label class="form-label">Пароль</label>
         <input v-model="password" required type="password" class="form-control" id="exampleInputPassword1">
       </div>
+      <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <button class="btn btn-primary">Войти</button>
     </form>
   </div>

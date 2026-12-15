@@ -22,7 +22,7 @@ const useProfileStore = defineStore('profileStore', () => {
             username: username,
             password: password,
         })
-        fetchMe();
+        await fetchMe();
     }
 
     async function logout() {

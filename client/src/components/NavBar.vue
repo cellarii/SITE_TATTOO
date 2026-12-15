@@ -4,7 +4,9 @@ import { onBeforeMount, ref } from 'vue';
 import Cookies from 'js-cookie';
 import useProfileStore from '@/stores/profileStore';
 import { storeToRefs } from 'pinia';
+import { useRouter } from 'vue-router';
 
+const router=useRouter()
 const profileStore = useProfileStore();
 const {
     isAuthenticated,
@@ -12,7 +14,8 @@ const {
 } = storeToRefs(profileStore)
 
 async function onLogoutButton() {
-    profileStore.logout();
+    await profileStore.logout();
+    router.push('/login')
 }
 </script>
 
