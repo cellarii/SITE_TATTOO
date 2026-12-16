@@ -2,6 +2,9 @@
 import { computed, onBeforeMount, ref } from 'vue';
 import axios from "axios";
 import Cookies from 'js-cookie';
+import useProfileStore from '@/stores/profileStore';
+
+const profileStore = useProfileStore();
 
 const services = ref([])
 const types = ref([])
@@ -120,17 +123,26 @@ function onInfoClick() {
   }
 }
 
+const user = ref({});
+
+async function fetchUser() {
+  const response = await axios.get('/api/profile/me/');
+  user.value = response.data;
+}
+
 onBeforeMount(async () => {
+  await profileStore.fetchMe()
   await fetchTypes()
   await fetchServices()
   await fetchStatistics()
+  await fetchUser()
 })
 
 </script>
 
 <template>
   <div class="p-2">
-    <form @submit.prevent.stop="onServiceAdd">
+    <form @submit.prevent.stop="onServiceAdd" v-if="user.is_superuser">
       <div class="row">
         <div class="col">
           <div class="form-floating">
@@ -184,7 +196,7 @@ onBeforeMount(async () => {
     <button class="btn btn-dark" @click="onInfoClick">{{ btnInfoText }}</button>
     <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;" v-if="showStatistic">
       Услуг: {{ statistics.count }}<br>
-      <span v-if="statistics.count>1">
+      <span v-if="statistics.count > 1">
         Цена от {{ statistics.min_price }} до {{ statistics.max_price }}<br>
         Средняя цена: {{ Math.round(statistics.avg_price) }}<br>
         Средняя длительность: {{ Math.round(statistics.avg_duration) }} мин
@@ -193,26 +205,32 @@ onBeforeMount(async () => {
 
     <div>
       <div v-for="item in services" class="item row align-items-center">
-        <div class="col">
+        <div class="flex-grow-1">
           {{ item.name }} ♡♡♡ Стоимость: {{ item.price }}, Длительность: {{ item.duration }}
         </div>
         <div style="text-align: center;">
           <img :src="item.image" alt="" style="max-height: 200px;" data-bs-target="#clickPicture" data-bs-toggle="modal"
             @click="onPictureClick(item)" />
         </div>
-        <div class="col-auto">
-          <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editService"
-            @click="onServiceEdit(item)">
-            <i class="bi bi-pen"></i>
-          </button>
+        <div v-if="user.is_superuser" class="gap-2 d-flex">
+          <div class="col-auto">
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editService"
+              @click="onServiceEdit(item)">
+              <i class="bi bi-pen"></i>
+            </button>
+          </div>
+          <div class="col-auto">
+            <button class="btn btn-danger" @click="onServiceDelete(item)">
+              <i class="bi bi-trash2"></i>
+            </button>
+          </div>
         </div>
-        <div class="col-auto">
-          <button class="btn btn-danger" @click="onServiceDelete(item)">
-            <i class="bi bi-trash2"></i>
-          </button>
-        </div>
-        <div class="col-auto">
-          <router-link :to="`/appointment/create?service=${item.id}`" class="btn btn-info">Записаться</router-link>
+        <div class="col-auto" v-if="profileStore.role == 'client'">
+          <router-link v-if="profileStore.totpActivated" :to="`/appointment/create?service=${item.id}`"
+            class="btn btn-info">Записаться</router-link>
+          <a v-else href="/totp">
+            Чтобы записаться, пройдите 2FA
+          </a>
         </div>
       </div>
     </div>

@@ -97,6 +97,25 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
 class ReviewSerializer(serializers.ModelSerializer):
     appointment_instance=AppointmentSerializer(source='appointment', read_only=True)
+
+    def validate(self, attrs):
+        user = self.context['request'].user
+        if user.is_superuser:
+            return attrs
+
+        appointment = attrs['appointment']
+
+        if appointment.client_id != user.id:
+            raise serializers.ValidationError("Можно оставить отзыв только на свою запись")
+
+        if not is_past(datetime.combine(appointment.date, appointment.time)):
+            raise serializers.ValidationError("Отзыв можно оставить только на прошедшую запись")
+
+        if Review.objects.filter(appointment=appointment).exists():
+            raise serializers.ValidationError("Отзыв на эту запись уже оставлен")
+
+        return attrs
+
     class Meta:
         model = Review
         fields = '__all__'

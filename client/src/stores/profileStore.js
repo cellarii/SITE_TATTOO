@@ -8,6 +8,8 @@ axios.defaults.xsrfHeaderName = 'X-CSRFToken';
 const useProfileStore = defineStore('profileStore', () => {
     const isAuthenticated = ref(false);
     const userName = ref(null);
+    const role = ref(null);
+    const totpActivated = ref(false);
 
     async function fetchMe(){
         const r = await axios.get('/api/profile/me');
@@ -15,6 +17,8 @@ const useProfileStore = defineStore('profileStore', () => {
         console.log(r.data);
         isAuthenticated.value = r.data.is_authenticated;
         userName.value = r.data.is_authenticated ? r.data.username : null;
+        role.value = r.data.is_authenticated ? r.data.role : null;
+        totpActivated.value = r.data.totp_activated;
     }
 
     async function login(username, password){
@@ -39,7 +43,9 @@ const useProfileStore = defineStore('profileStore', () => {
         userName,
         fetchMe,
         login,
-        logout
+        logout,
+        role,
+        totpActivated
     }
 })
 

@@ -1,4 +1,5 @@
 import datetime
+import time
 
 from django.http import HttpResponse, FileResponse
 from docxtpl import DocxTemplate
@@ -29,7 +30,7 @@ import pyotp
 from rest_framework.permissions import IsAuthenticated
 from tattoo.serializers import overlap, is_past
 
-from tattoo.permissions import TotpRequired
+from tattoo.permissions import TotpRequired, IsSuperuserOrReadOnly, IsClientCreateOrReadOnly
 
 class ServiceViewSet(
     mixins.ListModelMixin,
@@ -41,6 +42,7 @@ class ServiceViewSet(
     ):
     queryset = Service.objects.all()
     serializer_class = ServiceSerializer
+    permission_classes=[IsSuperuserOrReadOnly]
 
     filter_params={
         'type': 'type_id',
@@ -85,6 +87,7 @@ class ServiceTypeViewSet(
     ):
     queryset = ServiceType.objects.all()
     serializer_class = ServiceTypeSerializer
+    permission_classes=[IsSuperuserOrReadOnly]
 
     class StatsSerializer(serializers.Serializer):
         count=serializers.IntegerField()
@@ -113,6 +116,7 @@ class PortfolioViewSet(
     ):
     queryset = Portfolio.objects.all()
     serializer_class=PortfolioSerializer
+    permission_classes=[IsSuperuserOrReadOnly]
 
     filter_params={
             'master': 'master_id',
@@ -156,6 +160,7 @@ class PortfolioImageViewSet(
 ):
     queryset = PortfolioImage.objects.all()
     serializer_class=PortfolioImageSerializer
+    permission_classes=[IsSuperuserOrReadOnly]
 
 class AppointmentViewSet(
     mixins.ListModelMixin,
@@ -172,9 +177,8 @@ class AppointmentViewSet(
             'service': 'service',
             'master': 'master',
             'year': 'date__year',
-        }
+    }
 
-    
     def get_queryset(self):
         qs = super().get_queryset().select_related('service', 'master', 'client')
 
@@ -228,7 +232,7 @@ class AppointmentViewSet(
 
         appointments=self.get_queryset().select_related('service', 'master', 'client')
 
-        name='first sample'
+        name='Мои записи'
         context={
             "items":[
                 {
@@ -288,6 +292,12 @@ class AppointmentViewSet(
 
         return Response(UserSerializer(masters, many=True).data)
 
+    def get_permissions(self):
+        if self.action == 'create':
+            return [IsAuthenticated(), TotpRequired()]
+
+        return super().get_permissions()
+
 
 class ReviewViewSet(
     mixins.ListModelMixin,
@@ -302,6 +312,12 @@ class ReviewViewSet(
                                                    'appointment__client',
                                                    'appointment__master')
     serializer_class=ReviewSerializer
+    permission_classes=[IsClientCreateOrReadOnly]
+    def get_permissions(self):
+        if self.action == 'create':
+            return [IsClientCreateOrReadOnly(), TotpRequired()]
+
+        return super().get_permissions()
 
     filter_params={
         'rating': 'rating',
@@ -389,23 +405,39 @@ class ProfileViewSet(mixins.ListModelMixin, GenericViewSet):
             "url": url
         })
 
-    @action(detail=False, url_path='validate-totp', methods=['POST'])
+    # @action(detail=False, url_path='validate-totp', methods=['POST'])
+    # def validate_totp(self, request, *args, **kwargs):
+    #     class InnerSerializer(serializers.Serializer):
+    #         key=serializers.CharField()
+
+    #     serializer=InnerSerializer(data=self.request.data)
+    #     serializer.is_valid()
+
+    #     k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+
+    #     if k.verify(serializer.validated_data['key']):
+    #         request.session['totp_activated']=True
+    #         request.session['totp_timeout']=datetime.datetime.now()+datetime.timedelta(seconds=30)
+    #         return Response({'status': 'ok'})
+
+    #     request.session['totp_activated']=False
+    #     return Response({'status': 'resticted'})
+
+    @action(detail=False, url_path="validate-totp", methods=["POST"], permission_classes=[IsAuthenticated])
     def validate_totp(self, request, *args, **kwargs):
         class InnerSerializer(serializers.Serializer):
-            key=serializers.CharField()
-
-        serializer=InnerSerializer(data=self.request.data)
-        serializer.is_valid()
-
-        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
-
-        if k.verify(serializer.validated_data['key']):
-            request.session['totp_activated']=True
-            request.session['totp_timeout']=datetime.now()+datetime.timedelta(seconds=30)
+            key = serializers.CharField()
+        serializer = InnerSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not request.user.profile.totp_key:
+            return Response(status=403)
+        k = pyotp.totp.TOTP(request.user.profile.totp_key)
+        if k.verify(serializer.validated_data['key'], valid_window=0):
+            request.session["totp_activated"] = True
+            request.session['totp_timeout'] = int(time.time()) + 10
             return Response({'status': 'ok'})
-
-        request.session['totp_activated']=False
-        return Response({'status': 'resticted'})
+        request.session["totp_activated"] = False
+        return Response({'status': 'restricted'})
 
     @action(detail=False, url_path='masters', methods=['GET'])
     def get_masters(self, *args, **kwargs):
@@ -427,12 +459,18 @@ class ProfileViewSet(mixins.ListModelMixin, GenericViewSet):
         data = {
             'is_authenticated':self.request.user.is_authenticated
         }
+        totp_activated = (
+            request.session.get('totp_activated', False)
+            and int(time.time()) < request.session.get('totp_timeout', 0)
+        )
 
         if self.request.user.is_authenticated:
             data.update({
                 "username": self.request.user.username,
                 "id": self.request.user.id,
-                "role": self.request.user.profile.role
+                "role": self.request.user.profile.role,
+                "is_superuser": self.request.user.is_superuser,
+                'totp_activated': totp_activated,
             })
 
 

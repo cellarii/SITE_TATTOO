@@ -39,7 +39,6 @@ async function onAlbumDelete(album) {
         </div>
     </div>
 
-    <!-- МОДАЛКА ДЛЯ ПРОСМОТРА КАРТИНКИ-->
     <div class="modal fade" id="clickPicture" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" style="max-width: fit-content; width: auto;">
             <div class="modal-content" style="width: auto;">
@@ -53,34 +52,6 @@ async function onAlbumDelete(album) {
 </template>
 
 <style scoped>
-/* .image-box {
-    position: relative;
-    display: inline-block;
-}
-
-.image-box img {
-    display: block;
-    max-width: 100%;
-    height: auto;
-}
-
-.overlay-btn {
-    position: absolute;
-    bottom: 5px;
-    right: 5px;
-    padding: 5px 5px;
-    background-color: rgba(245, 40, 145, 0.55);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.overlay-btn:hover {
-    background-color: rgba(245, 40, 145, 0.65);
-} */
-
-
 .gallery {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -122,5 +93,4 @@ async function onAlbumDelete(album) {
 .overlay-btn:hover {
     background-color: rgba(245, 40, 145, 0.9);
 }
-
 </style>

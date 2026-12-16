@@ -128,18 +128,26 @@ async function OnPortfolioImagesClick(portfolio) {
     album.value = r.data.filter(item => item.portfolio == portfolio.id);
 }
 
+const user = ref({});
+
+async function fetchUser() {
+    const response = await axios.get('/api/profile/me/');
+    user.value = response.data;
+}
+
 onBeforeMount(async () => {
     await fetchPortfolios();
     await fetchServices();
     await fetchMasters();
-    fetchStatistics();
+    await fetchStatistics();
+    await fetchUser()
 })
 
 </script>
 
 <template>
     <div class="p-2">
-        <form @submit.prevent.stop="onPortfolioAdd">
+        <form @submit.prevent.stop="onPortfolioAdd" v-if="user.is_superuser">
             <div class="row">
                 <div class="col">
                     <div class="form-floating">
@@ -181,7 +189,7 @@ onBeforeMount(async () => {
         <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;" v-if="showStatistic">
             Портфолио: {{ statistics.count }}<br>
             Фотографий в работах: {{ statistics.images }}<br>
-            <span v-if="statistics.count>1">
+            <span v-if="statistics.count > 1">
                 Мастеров: {{ statistics.masters }}, услуг: {{ statistics.services }}<br>
             </span>
         </div>
@@ -198,22 +206,24 @@ onBeforeMount(async () => {
                         <i class="bi bi-images"></i>
                     </button>
                 </div>
-                <div class="col-auto">
-                    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addAlbum"
-                        @click="onAlbumModelOpen(item)">
-                        <i class="bi bi-plus-circle"></i>
-                    </button>
-                </div>
-                <div class="col-auto">
-                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editPortfolio"
-                        @click="onPortfolioEdit(item)">
-                        <i class="bi bi-pen"></i>
-                    </button>
-                </div>
-                <div class="col-auto">
-                    <button class="btn btn-danger" @click="onPortfolioDelete(item)">
-                        <i class="bi bi-trash2"></i>
-                    </button>
+                <div v-if="user.is_superuser">
+                    <div class="col-auto">
+                        <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addAlbum"
+                            @click="onAlbumModelOpen(item)">
+                            <i class="bi bi-plus-circle"></i>
+                        </button>
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editPortfolio"
+                            @click="onPortfolioEdit(item)">
+                            <i class="bi bi-pen"></i>
+                        </button>
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-danger" @click="onPortfolioDelete(item)">
+                            <i class="bi bi-trash2"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

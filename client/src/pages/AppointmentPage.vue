@@ -1,6 +1,9 @@
 <script setup>
 import { computed, onBeforeMount, ref } from 'vue';
 import axios from "axios";
+import useProfileStore from '@/stores/profileStore';
+
+const profileStore = useProfileStore();
 
 const appointments = ref([])
 const services = ref([])
@@ -15,9 +18,6 @@ const masterFilter = ref('all')
 const serviceFilter = ref('all')
 const yearFilter = ref('all')
 const years = ref([])
-
-// const page = ref(1)
-// const pageItemsCount = ref(5)
 
 async function fetchAppointments() {
     const r = await axios.get('/api/appointments/', {
@@ -47,7 +47,7 @@ async function fetchServices() {
 
 async function fetchMasters() {
     const r = await axios.get('/api/profile/masters/')
-    masters.value = r.data.sort((a,b)=>a.username.localeCompare(b.username));
+    masters.value = r.data.sort((a, b) => a.username.localeCompare(b.username));
 }
 
 async function fetchClients() {
@@ -100,7 +100,7 @@ async function onAppointmentUpdate(params) {
 async function dropFilters() {
     serviceFilter.value = 'all';
     yearFilter.value = 'all';
-    masterFilter.value='all';
+    masterFilter.value = 'all';
     fetchAppointments();
 }
 
@@ -108,25 +108,53 @@ const showStatistic = ref(false)
 const btnInfoText = ref('Показать статистику')
 
 function onInfoClick() {
-  showStatistic.value = !showStatistic.value;
+    showStatistic.value = !showStatistic.value;
 
-  if (showStatistic.value) {
-    btnInfoText.value = 'Скрыть статистику';
-  } else {
-    btnInfoText.value = 'Показать статистику';
-  }
+    if (showStatistic.value) {
+        btnInfoText.value = 'Скрыть статистику';
+    } else {
+        btnInfoText.value = 'Показать статистику';
+    }
 }
 
-// const appointmentsFiltered = computed(() => {
-//     return appointments.value.slice(
-//         page.value * pageItemsCount.value,
-//         (page.value + 1) * pageItemsCount.value
-//     );
-// })
+const user = ref({});
 
-// const pagesCount = computed(() => {
-//     return Math.trunc(appointments.value.length / pageItemsCount.value)
-// })
+async function fetchUser() {
+    const response = await axios.get('/api/profile/me/');
+    user.value = response.data;
+}
+
+const reviewToAdd = ref({})
+const reviewError = ref('')
+const closeReviewRef = ref()
+
+function isPast(item) {
+    return new Date(`${item.date}T${item.time}`) < new Date()
+}
+
+function onReviewOpen(item) {
+    reviewToAdd.value = { appointment: item.id, rating: null, comment: '' }
+    reviewError.value = ''
+}
+
+async function onReviewAdd() {
+    if (!reviewToAdd.value.rating) {
+        reviewError.value = 'Выберите оценку'
+        return
+    }
+    try {
+        await axios.post('/api/reviews/', reviewToAdd.value)
+        fetchUser()
+        closeReviewRef.value.click()
+    } catch (e) {
+        const data = e.response?.data
+        if (data) {
+            reviewError.value = Object.values(data).flat().join(' ')
+        } else {
+            reviewError.value = 'Не удалось сохранить отзыв'
+        }
+    }
+}
 
 onBeforeMount(async () => {
     await fetchAppointments()
@@ -135,13 +163,14 @@ onBeforeMount(async () => {
     await fetchClients()
     await fetchStatistics()
     await fetchYears()
+    await fetchUser()
 })
 
 </script>
 <template>
     <a href="/api/appointments/generate-word/">Скачать word</a>
     <div class="p-2">
-        <form @submit.prevent.stop="onAppoinmentAdd">
+        <form @submit.prevent.stop="onAppoinmentAdd" v-if="user.is_superuser">
             <div class="row">
                 <div class="col">
                     <div class="form-floating">
@@ -210,10 +239,12 @@ onBeforeMount(async () => {
             <button class="btn btn-dark w-100" @click="dropFilters">Сбросить фильтры</button>
         </div>
 
+        <button class="btn btn-warning" style="margin: 2px;"><a href="/api/appointments/generate-word/" style="text-decoration: none; color: inherit;">Скачать данные в word</a></button>
+
         <button class="btn btn-dark" @click="onInfoClick">{{ btnInfoText }}</button>
         <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;" v-if="showStatistic">
             Записей: {{ statistics.count }}<br>
-            <span v-if="statistics.count>1">
+            <span v-if="statistics.count > 1">
                 Предстоящих: {{ statistics.soon }}<br>
                 Общая стоимость: {{ statistics.total_price }}<br>
                 Средняя стоимость: {{ Math.round(statistics.avg_price) }}
@@ -221,24 +252,35 @@ onBeforeMount(async () => {
         </div>
 
         <div>
-            <div v-for="item in appointments" class="item row align-items-center">
-                <div class="col">
+            <div v-for="item in appointments" class="item d-flex align-items-center gap-2">
+                <div class="flex-grow-1">
                     Дата: {{ item.date }} {{ item.time }}<br>
                     Мастер: {{ item.master_instance.username }}<br>
                     Услуга: {{ item.service_instance.name }}<br>
                     Клиент: {{ item.client_instance.username }}<br>
                     <div v-if="item.comment">{{ item.comment }}</div>
                 </div>
-                <div class="col-auto">
-                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editAppointment"
-                        @click="onAppointmentEdit(item)">
-                        <i class="bi bi-pen"></i>
-                    </button>
+                <div v-if="(user.is_superuser || profileStore.role == 'client') && !isPast(item)">
+                    <div class="">
+                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editAppointment"
+                            @click="onAppointmentEdit(item)">
+                            <i class="bi bi-pen"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="col-auto">
-                    <button class="btn btn-danger" @click="onAppointmentDelete(item)">
-                        <i class="bi bi-trash2"></i>
-                    </button>
+
+                <div class="" v-if="user.role == 'client' && isPast(item)">
+                    <button v-if="user.totp_activated" class="btn btn-warning" data-bs-toggle="modal"
+                        data-bs-target="#addReview" @click="onReviewOpen(item)">Оставить отзыв</button>
+                    <router-link v-else to="/totp">Чтобы оставить отзыв, пройдите 2FA</router-link>
+                </div>
+
+                <div v-if="user.is_superuser">
+                    <div class="">
+                        <button class="btn btn-danger" @click="onAppointmentDelete(item)">
+                            <i class="bi bi-trash2"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -252,8 +294,7 @@ onBeforeMount(async () => {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div
-                        style="display: grid">
+                    <div style="display: grid">
                         <div class="row">
                             <div class="col">
                                 <div class="form-floating">
@@ -305,6 +346,30 @@ onBeforeMount(async () => {
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
                     <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
                         @click="onAppointmentUpdate()">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addReview" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Расскажите о ввших впечатлениях</h5>
+                    <button ref="closeReviewRef" type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <select class="form-select mb-2" v-model="reviewToAdd.rating">
+                        <option :value="null" disabled>Оценка</option>
+                        <option v-for="n in 5" :value="n">{{ n }}</option>
+                    </select>
+                    <textarea class="form-control" v-model="reviewToAdd.comment" placeholder="Комментарий"></textarea>
+                    <div v-if="reviewError" class="alert alert-danger mt-2">{{ reviewError }}</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" @click="onReviewAdd">Сохранить</button>
                 </div>
             </div>
         </div>

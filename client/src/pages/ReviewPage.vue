@@ -29,13 +29,10 @@ async function fetchReviews() {
 async function fetchAppointments() {
     const r = await axios.get('/api/appointments/')
     appointments.value = r.data
-
-    const allYears = r.data.map(a => new Date(a.date).getFullYear())
-    years.value = [...new Set(allYears)].sort((a, b) => b - a)
 }
 
 async function fetchStatistics() {
-    const r = await axios.get('/api/reviews/stats',{
+    const r = await axios.get('/api/reviews/stats', {
         params: {
             rating: ratingFilter.value,
             year: yearFilter.value
@@ -48,13 +45,13 @@ const showStatistic = ref(false)
 const btnInfoText = ref('Показать статистику')
 
 function onInfoClick() {
-  showStatistic.value = !showStatistic.value;
+    showStatistic.value = !showStatistic.value;
 
-  if (showStatistic.value) {
-    btnInfoText.value = 'Скрыть статистику';
-  } else {
-    btnInfoText.value = 'Показать статистику';
-  }
+    if (showStatistic.value) {
+        btnInfoText.value = 'Скрыть статистику';
+    } else {
+        btnInfoText.value = 'Показать статистику';
+    }
 }
 
 async function dropFilters() {
@@ -77,15 +74,6 @@ async function onReviewEdit(review) {
     reviewToEdit.value = { ...review };
 }
 
-// async function onReviewUpdate(params) {
-//     const { appointment, ...review } = reviewToEdit.value;
-//     await axios.put(`/api/reviews/${reviewToEdit.value.id}/`, {
-//         ...review,
-//         appointment: appointment.id
-//     });
-//     fetchReviews()
-// }
-
 async function onReviewUpdate() {
     await axios.put(`/api/reviews/${reviewToEdit.value.id}/`, {
         ...reviewToEdit.value
@@ -94,28 +82,33 @@ async function onReviewUpdate() {
     fetchReviews();
 }
 
+const user = ref({});
+
+async function fetchUser() {
+    const response = await axios.get('/api/profile/me/');
+    user.value = response.data;
+}
+
+async function fetchYears() {
+    const r = await axios.get('/api/reviews/')
+    const allYears = r.data.map(item => new Date(item.appointment_instance.date).getFullYear())
+    years.value = [...new Set(allYears)].sort((a, b) => b - a)
+}
+
 onBeforeMount(async () => {
     await fetchReviews();
     await fetchAppointments();
-    await fetchStatistics()
+    await fetchUser()
+    fetchYears()
+    if (user.value.is_superuser) {
+        await fetchAppointments()
+    }
 })
-
-// const reviewsFiltered = computed(() => {
-//     return .value.slice(
-//         page.value * pageItemsCount.value,
-//         (page.value + 1) * pageItemsCount.value
-//     );
-// })
-
-// const pagesCount = computed(() => {
-//     return Math.trunc(appointments.value.length / pageItemsCount.value)
-// })
-
 </script>
 
 <template>
     <div class="p-2">
-        <form @submit.prevent.stop="onReviewAdd">
+        <form @submit.prevent.stop="onReviewAdd" v-if="user.is_superuser">
             <div class="row">
                 <div class="col">
                     <div class="form-floating">
@@ -136,7 +129,7 @@ onBeforeMount(async () => {
                         <select class="form-select" v-model="reviewToAdd.appointment" required>
                             <option :value="a.id" v-for="a in appointments">{{ a.date }} {{ a.time }} {{
                                 a.service_instance.name
-                            }}</option>
+                                }}</option>
                         </select>
                         <label for="floatingInput">Запись</label>
                     </div>
@@ -165,27 +158,27 @@ onBeforeMount(async () => {
         <button class="btn btn-dark" @click="onInfoClick">{{ btnInfoText }}</button>
         <div style="text-align: center; padding-top: 10px; padding-bottom: 8px;" v-if="showStatistic">
             Отзывов: {{ statistics.count }}<br>
-            <span v-if="statistics.count>1">
+            <span v-if="statistics.count > 1">
                 Средняя оценка: {{ statistics.avg_rating?.toFixed(1) }}<br>
                 Хороших (4-5): {{ statistics.good }}, плохих (1-3): {{ statistics.bad }}
             </span>
         </div>
 
         <div>
-            <div v-for="item in reviews" class="item row align-items-center">
-                <div class="col">
+            <div v-for="item in reviews" class="item d-flex align-items-center">
+                <div class="flex-grow-1">
                     {{ item.appointment_instance.client_instance.username }}<br>
-                    {{ item.appointment_instance.date }}, {{ item.appointment_instance.service.name }}<br>
+                    {{ item.appointment_instance.date }}, {{ item.appointment_instance.service_instance.name }}<br>
                     Оценка: {{ item.rating }}<br>
                     {{ item.comment }}<br>
                 </div>
-                <div class="col-auto">
+
+                <div v-if="user.is_superuser" class="gap-2 d-flex">
                     <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editReview"
                         @click="onReviewEdit(item)">
                         <i class="bi bi-pen"></i>
                     </button>
-                </div>
-                <div class="col-auto">
+
                     <button class="btn btn-danger" @click="onReviewDelete(item)">
                         <i class="bi bi-trash2"></i>
                     </button>

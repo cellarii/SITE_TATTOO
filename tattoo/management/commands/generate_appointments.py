@@ -11,7 +11,7 @@ class Command(BaseCommand):
         services = list(Service.objects.all())
         masters = list(User.objects.filter(profile__role='master'))
         clients = list(User.objects.filter(profile__role='client'))
-        for _ in range(20):
+        for _ in range(1000):
             client = random.choice(clients)
             Appointment.objects.create(
                 date = fake.date(),
@@ -19,6 +19,5 @@ class Command(BaseCommand):
                 comment = fake.sentence(),
                 service = random.choice(services),
                 master = random.choice(masters),
-                client = client,
-                user = client
+                client = client
             )
